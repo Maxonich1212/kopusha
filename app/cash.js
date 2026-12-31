@@ -10,7 +10,7 @@ const g = goalOf(id); if (!g) return; const i = R().goals.indexOf(g), others = R
 open(g.name, h("div", { class: "bigline" }, h("span", { class: "mute" }, g.need ? `Накоплено из ${rub(g.need)}` : "Накоплено"), h("b", { class: "num" }, rub(g.have)), h("span", { class: "mute" }, state(g))), g.need ? bar(g.part, "green") : "",
 btn("Добавить к цели", () => plus(g), "main"), h("div", { class: "ends" }, h("button", { type: "button", onclick: () => take(g) }, h("b", {}, "Взять"), h("small", {}, "Вернуть в бюджет")), h("button", { type: "button", onclick: () => x.goalForm(D.map.get(id)) }, h("b", {}, "Изменить"), h("small", {}, g.per ? `План ${rub(g.per)} в месяц` : "Сумма и план"))),
 g.per ? mute(g.hold ? `По плану в этом месяце ещё ${rub(g.hold)}. Они уже вычтены из дневной суммы.` : "План на этот месяц выполнен.") : mute("Впиши, сколько откладывать в месяц, и увидишь, когда накопишь."),
-g.need && !g.left ? btn("Похвастаться другу", () => x.tell(`Цель «${g.name}» закрыта! Веду бюджет в Копуше, и накопить получилось. Посмотри демо:`)) : "",
+g.need && !g.left ? btn("Похвастаться другу", () => x.tell(`Цель «${g.name}» закрыта! Веду бюджет в Копуше, и накопить получилось. Посмотри пример:`)) : "",
 mine.length ? [h("p", { class: "lab done-l" }, "Как копили"), lines(mine.slice(-6).reverse())] : "");
 }
 function plus(g, from = "new") {

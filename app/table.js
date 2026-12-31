@@ -52,8 +52,8 @@ try { const l = near && me()?.can?.excel && (await kv.get("file")); if (!l || (a
 const I = E.incoming(X, D.map, { time: f.lastModified, stamp: () => D.stamp() }); if (I.list.length) await D.snapshot(`${today()} до обмена`); D.take(I.list); await kv.set("fileAt", f.lastModified); const got = came(I.n); if (got) toast(`Из таблицы пришло: ${got}`); } catch (e) { console.warn("тихий обмен:", e?.message); }
 }
 function only(m) {
-open("Excel", h("div", { class: "nope" }, lock(), h("b", {}, m ? "Таблица закрыта" : "Нужен интернет")), h("p", {}, m ? "В твоей покупке только приложение. С таблицей все записи сами попадут в готовый файл: графики, календарь, весь год на одном листе." : "Проверю, есть ли таблица в покупке, как только появится связь."),
-m?.more ? h("a", { class: "btn main wide", href: m.more.link }, `Добавить за ${rub(m.more.price)}`) : m ? mute("Добавить её может тот, кто оформлял покупку.") : btn("Проверить ещё раз", screen, "main"), m && mute("Записи всегда твои: в «Ещё» есть «Сохранить копию»."));
+open("Excel", h("div", { class: "nope" }, lock(), h("b", {}, m ? "Таблица закрыта" : "Нужен интернет")), h("p", {}, m ? "Тебе её пока не открыли. С ней все записи сами попадут в готовый файл: графики, календарь, весь год на одном листе." : "Проверю, есть ли таблица в покупке, как только появится связь."),
+m?.more ? h("a", { class: "btn main wide", href: m.more.link }, `Добавить за ${rub(m.more.price)}`) : m ? mute("Если она нужна, напиши в поддержку: «Настройки», «Написать в поддержку».") : btn("Проверить ещё раз", screen, "main"), m && mute("Записи всегда твои: в «Настройках» есть «Сохранить копию»."));
 }
 return { screen, pick, pull, quiet };
 };

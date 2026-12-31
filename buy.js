@@ -9,7 +9,7 @@ plus.addEventListener("change", () => { fix = null; msg.textContent = ""; show()
 async function pay() {
 const d = show(); go.disabled = true; msg.textContent = "";
 try { const o = await (await call("/api/order", { product: d.buy, price: +d.price, agree: agree.checked, src: mem.get("s") })).json(); mem.set("buy"); keep("zakaz", o.claim); location.href = o.pay; }
-catch (x) { go.disabled = false; if (x.need) return login(); if (x.price) { fix = { buy: d.buy, price: x.price, name: x.name }; show(); } say(x.message, x.price || x.have); if (x.have) msg.append(" ", el("a", { href: "/kopusha/dostup/" }, "Мой доступ")); }
+catch (x) { go.disabled = false; if (x.need) return login(); if (x.price) { fix = { buy: d.buy, price: x.price, name: x.name }; show(); } say(x.message, x.price || x.have); if (x.have) msg.append(" ", el("a", { href: "/kopusha/dostup/" }, "Моя Копуша")); }
 }
 function login() { form.hidden = true; door.hidden = false; const f = el("div", {}), a = el("h2", {}, "Сначала аккаунт"), p = el("p", { class: "mute" }, "В нём останется всё, что ты купишь. Пароль придумывать не нужно."); door.replaceChildren(a, p, f, el("button", { class: "link", type: "button", onclick: () => { form.hidden = false; door.hidden = true; } }, "Назад"));
 signin(f, { to: location.pathname, head: (t, s) => { a.textContent = t; p.textContent = s; }, before: () => mem.set("buy", JSON.stringify({ buy: one.buy, plus: plus.checked })), done: () => { form.hidden = false; door.hidden = true; pay(); } }); }

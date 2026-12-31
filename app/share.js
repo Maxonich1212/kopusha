@@ -1,4 +1,4 @@
-const TEXT = "Веду бюджет в Копуше. Пишу «кофе 250», и трата сама встаёт на место. Посмотри демо:", home = new URL("../", import.meta.url).href.replace(/demo\/$/, "");
+const TEXT = "Веду бюджет в Копуше. Пишу «кофе 250», и трата сама встаёт на место. Посмотри пример:", home = new URL("../", import.meta.url).href.replace(/demo\/$/, "");
 export default ({ h, open, toast, kv, ui, me, R, D, draw }) => {
 const btn = (t, f, c = "") => h("button", { type: "button", class: `btn wide ${c}`, onclick: f }, t), url = () => `${home}?s=drug${/^[a-z0-9]{1,10}$/.test(me()?.tag || "") ? "-" + me().tag : ""}`, phone = matchMedia("(pointer: coarse)").matches && !!navigator.share;
 const done = () => { ui.told = { ...ui.told, done: 1 }; kv.set("told", ui.told); };
@@ -8,7 +8,7 @@ try { await navigator.clipboard.writeText(`${text} ${url()}`); done(); toast("С
 }
 async function code() { const { make } = await import("./qrmake.js"), { n, cells } = make(url()); let d = ""; cells.forEach((v, i) => { if (v) d += `M${i % n} ${i / n | 0}h1v1h-1z`; }); const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path"); s.setAttribute("viewBox", `-3 -3 ${n + 6} ${n + 6}`); s.setAttribute("role", "img"); s.setAttribute("aria-label", "Код со ссылкой на сайт Копуши"); p.setAttribute("d", d); s.append(p); return h("div", { class: "qr" }, s); }
 async function screen() {
-const box = h("div", {}); open("Рассказать другу", h("p", { class: "mute" }, "Друг попадёт на сайт и сможет потыкать демо, регистрация не нужна. Твоих записей и сумм в ссылке нет."), btn(phone ? "Отправить ссылку" : "Скопировать ссылку", () => send(), "main"), h("p", { class: "mute mid gap" }, "Друг рядом? Пусть наведёт камеру"), box);
+const box = h("div", {}); open("Рассказать другу", h("p", { class: "mute" }, "Друг попадёт на сайт и сможет попробовать пример, регистрация не нужна. Твоих записей и сумм в ссылке нет."), btn(phone ? "Отправить ссылку" : "Скопировать ссылку", () => send(), "main"), h("p", { class: "mute mid gap" }, "Друг рядом? Пусть наведёт камеру"), box);
 try { box.replaceChildren(await code()); } catch { box.previousElementSibling?.remove(); }
 }
 function card() {

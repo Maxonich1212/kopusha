@@ -18,7 +18,7 @@ async run(quiet) {
 if (!this.k) return; if (this.busy) { this.again ||= !quiet; return; } this.busy = true; if (!quiet) this.say("Обмениваюсь записями"); const k = this.k;
 try {
 for (let i = 0; i < 6; i++) {
-const r = await this.get(`/api/room/${k.room}`, { cache: "no-store", headers: this.last ? { "X-Have": String(this.last.rev) } : {} }); if (r.status === 401) return this.say("Нужно войти снова"); if (!r.ok) throw 0; if (k !== this.k) return;
+const r = await this.get(`/api/room/${k.room}`, { cache: "no-store", headers: this.last ? { "X-Have": String(this.last.rev) } : {} }); if (r.status === 401) return this.say("Нужно войти снова"); if (r.status === 403) return this.say("Общий бюджет сейчас закрыт"); if (!r.ok) throw 0; if (k !== this.k) return;
 const rev = Number(r.headers.get("x-rev") || 0); let there = new Map();
 if (r.status === 204) there = this.last.map; else if (rev) { try { there = clean(await unseal(k.key, new Uint8Array(await r.arrayBuffer()))); } catch { return this.say("Общая копия не читается, проверь ключ"); } this.data.absorb(there); }
 this.last = rev ? { rev, map: there } : null; const all = merge(this.data.map, there); if (all.size === there.size && [...all].every(([id, x]) => there.get(id)?.u === x.u)) return this.say("Записи общие");
