@@ -23,7 +23,7 @@ const r = D.S.debts.find(d => C.norm(d.name) === C.norm(o.name)); D.put({ ...r, 
 });
 function check() {
 const now = R().balance, out = h("div", {}), inp = h("input", { type: "text", inputmode: "decimal", class: "big", placeholder: say(Math.round(now)), "aria-label": "Сколько денег на самом деле", autocomplete: "off", oninput: () => look() }), old = R().E.filter(e => C.FIX.includes(e.cat) && e.sum);
-const save = d => { const r = put(`Поправка ${d > 0 ? "+" : ""}${say(Math.abs(d))}`); close(); toast(`Остаток теперь ${C.signed(R().balance)}`, "Отменить", () => D.drop(r.id)); };
+const save = d => { const r = put(`Поправка ${d > 0 ? "+" : ""}${say(Math.abs(d))}`); close(); x.rich(now + d); toast(`Остаток теперь ${C.signed(R().balance)}`, "Отменить", () => D.drop(r.id)); };
 const look = () => { const v = x.money(inp.value), d = v === null || isNaN(v) ? null : Math.round((v - now) * 100) / 100; out.replaceChildren(...(d === null ? [] : !d ? [h("p", { class: "verdict green" }, h("b", {}, "Всё сошлось"))] : [h("div", { class: "verdict " + (d < 0 ? "amber" : "green") }, h("div", {}, h("b", {}, d < 0 ? `Не хватает ${rub(d)}` : `Лишние ${rub(d)}`), h("p", {}, d < 0 ? "Скорее всего, какую-то трату забыли записать. Вспомнишь её, впиши обычной записью. Не вспомнишь, запиши поправку." : "Скорее всего, забыли записать доход или трату посчитали дважды."))), btn(`Записать поправку ${d < 0 ? "−" : "+"}${rub(d)}`, () => save(d), "main")])); };
 open("Сверить деньги", h("p", {}, "По записям сейчас должно быть ", h("b", { class: "num" }, C.signed(now)), "."), mute("Посмотри в банке и в кошельке, сколько там на самом деле, без накоплений, и впиши."), inp, out, old.length ? mute(`Прошлая поправка была ${C.dayName(old.at(-1).n)}.`) : "");
 }

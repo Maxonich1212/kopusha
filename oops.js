@@ -1,4 +1,6 @@
 (function () {
+if (navigator.standalone) document.documentElement.className += " znachok";
+if (navigator.standalone && location.pathname === "/") location.replace("/kopusha/app/" + location.search);
 var n = 0, seen = {};
 function off() { try { return localStorage.getItem("tiho") === "1"; } catch (e) { return false; } }
 function bare(t) { t = String(t == null ? "" : t).slice(0, 600); if (/JSON/i.test(t)) t = t.split(/[,"'`\u00ab]/)[0] + " (JSON)"; return t.replace(/"[^"]*"|'[^']*'|`[^`]*`|\u00ab[^\u00bb]*\u00bb/g, function (q) { return /^.[A-Za-z_$][A-Za-z_$.-]{0,30}.$/.test(q) ? q : "..."; }).replace(/[\u0400-\u04ff]+/g, "...").replace(/\S+@\S+/g, "...").replace(/\d{2,}/g, "#").slice(0, 200); }

@@ -41,6 +41,9 @@ return Math.round(Number(s) * times(h) * 100) / 100;
 }
 return 0;
 }
+export const money = x => { const s = String(x ?? "").trim(); if (s === "") return null; const v = amount(s); return v ? (/^[-−]/.test(s) ? -v : v) : /^0+([.,]0*)?$/.test(s) ? 0 : null; };
+export const only = (v, mode) => mode === "numeric" ? v.replace(/\D/g, "") : v.replace(/[^\d\s.,\-−₽a-zа-яё]/gi, "").replace(/[a-zа-яё₽]+/gi, (w, at, all) => /\d\s*$/.test(all.slice(0, at)) ? (w.match(/^(?:тыс|ты|т|млн|мл|м|к|k|руб|ру|р|₽)/i) || [""])[0] : "").replace(/(?!^)[-−]/g, "");
+export const badMoney = (raw, minus) => { const s = String(raw ?? "").trim(); if (!s) return ""; const v = money(s); return v === null ? "Тут нужно число, например 5 000" : v < 0 && !minus ? "Сумма не бывает меньше нуля" : Math.abs(v) > 1e11 ? "Слишком большая сумма, проверь нули" : ""; };
 const starts = (h, w) => { if (w === "") return false; const t = ` ^ ${h} `, p = ` ${w}`; if (!p.includes("*")) return t.includes(p); let i = 0; for (const x of p.split("*")) { const k = t.indexOf(x, i); if (k < 0) return false; i = k + x.length; } return true; };
 const TOPW = DICT.slice(0, TOPN), REST = DICT.slice(TOPN);
 export const wkey = w => { const s = norm(w); return s.length > 4 && /[аяоеиыуюь]$/.test(s) ? s.slice(0, -1) : s; };

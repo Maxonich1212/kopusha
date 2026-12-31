@@ -1,13 +1,17 @@
-window.KOPUSHA={"base":"/kopusha/","db":"https://ataoekfjmbxjjdyzzlno.supabase.co","key":"sb_publishable_Z4Cikmt46ymevnUrQv6W-g_eYbe2kNF","ver":"bc25652699","host":"maxonich1212.github.io"};
+window.KOPUSHA={"base":"/kopusha/","db":"https://ataoekfjmbxjjdyzzlno.supabase.co","key":"sb_publishable_Z4Cikmt46ymevnUrQv6W-g_eYbe2kNF","ver":"91aef3dcfa","host":"maxonich1212.github.io"};
 (function () {
 const C = window.KOPUSHA, B = C.base, real = window.fetch.bind(window), here = location.pathname.slice(B.length), app = here.startsWith("app/"), demo = here.startsWith("demo/app/"), UA = navigator.userAgent;
 const box = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { return null; } }, mine = () => { try { return JSON.parse(box("kopusha-beta")) || {}; } catch { return {}; } };
 const dev = () => { const os = /iPad/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(UA) ? "iPhone" : /Android/.test(UA) ? (/Mobile/.test(UA) ? "Android" : "Планшет Android") : /Windows/.test(UA) ? "Windows" : /Mac OS/.test(UA) ? "Mac" : "Другое", br = /YaBrowser/.test(UA) ? "Яндекс" : /Edg/.test(UA) ? "Edge" : /OPR/.test(UA) ? "Opera" : /SamsungBrowser/.test(UA) ? "Samsung" : /CriOS|Chrome/.test(UA) ? "Chrome" : /Firefox|FxiOS/.test(UA) ? "Firefox" : /Safari/.test(UA) ? "Safari" : "внутри другого приложения"; return `${os}, ${br}`; };
 const ver = () => document.querySelector("meta[name=ver]")?.content || C.ver, home = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-async function ask(act, data = {}) {
-const body = JSON.stringify({ act, token: mine().token || "", data }), r = await real(C.db + "/rest/v1/rpc/kopusha", { method: "POST", headers: { apikey: C.key, "Content-Type": "application/json" }, body, cache: "no-store", keepalive: body.length < 5000 && (act === "puls" || act === "step") });
+if (!here && (home || /[?&]k=/.test(location.search))) { location.replace(B + (home && mine().token ? "app/" : "dostup/") + (home ? location.search : "")); return; }
+async function ask(act, data = {}, fn = "kopusha") {
+const body = JSON.stringify({ act, token: mine().token || "", data }), r = await real(`${C.db}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: C.key, "Content-Type": "application/json" }, body, cache: "no-store", keepalive: body.length < 5000 && (act === "puls" || act === "step") });
 if (!r.ok) return { code: 502, error: "База беты не отвечает. Попробуй чуть позже." }; return (await r.json()) || {};
 }
+const akk = (act, data = {}) => ask(act, { ...data, entry: box("kopusha-vhod") || "" }, "kopusha_akk"), good = async p => { const r = await p; if (r.error) throw Object.assign(new Error(r.error), { code: r.code }); return r; };
+const letter = async mail => { const r = await real(C.db + "/functions/v1/pochta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mail, agree: true, texts: "beta-1" }), cache: "no-store" }); return good(r.json().catch(() => ({ code: 502, error: "Сервис писем не отвечает. Попробуй чуть позже." }))); };
+const icon = async () => { const m = mine(); if (!m.acc) return `?k=${m.code}`; try { return `?k=${m.code}&p=${(await good(akk("icon"))).pass}`; } catch { return `?k=${m.code}`; } };
 const out = (status, o, head = {}) => new Response(status === 204 ? null : o instanceof Uint8Array ? o : JSON.stringify(o), { status, headers: { "Content-Type": o instanceof Uint8Array ? "application/octet-stream" : "application/json", ...head } }), pass = (o, f) => (o.error ? out(o.code || 400, { error: o.error }) : f ? f(o) : out(200, o));
 const un64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), to64 = b => { let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); }, nice = c => c.slice(0, 4) + "-" + c.slice(4);
 const PARTS = [["app", "Приложение", "На телефоне и компьютере, работает и без интернета"], ["pair", "Второй человек", "Общие записи с мужем, женой или мамой"], ["excel", "Таблица Excel", "Готовый файл с графиками, календарём и всеми записями"], ["delo", "Таблица для дела", "Доходы, налог и счета для ИП и самозанятых"]].map(([key, name, note]) => ({ key, name, note, open: true }));
@@ -17,8 +21,8 @@ const r = await real(`${B}files/${what}.bin`, { cache: "no-cache" }); if (!r.ok)
 return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12)));
 }
 const LATER = t => async () => out(409, { error: t }), API = {
-"/api/me": async () => { if (!mine().token) return out(401, { error: "Введи код тестировщика" }); return pass(await ask("me"), o => { seen(o.talk); return out(200, { ok: true, watch: true, who: 0, name: myname(), people: me(), mates: 0, tag: o.tag, can: { app: true, pair: true, excel: true, delo: true }, list: PARTS }); }); },
-"/api/imya": async d => { const n = String(d.name || "").trim().slice(0, 40); if (!n) return out(400, { error: "Впиши имя" }); box("kopusha-imya", n); return out(200, { ok: true, name: n }); },
+"/api/me": async () => { if (!mine().token) return out(401, { error: "Введи код тестировщика" }); return pass(await ask("me"), o => { seen(o.talk); if (o.name && o.name !== myname()) box("kopusha-imya", o.name); if (app && o.mail && !o.acc && box("kopusha-zovu") !== new Date().toDateString()) { box("kopusha-zovu", new Date().toDateString()); setTimeout(() => dispatchEvent(new Event("beta-akk")), 1500); } return out(200, { ok: true, watch: true, who: 0, name: myname(), people: me(), mates: 0, tag: o.tag, can: { app: true, pair: true, excel: true, delo: true }, list: PARTS }); }); },
+"/api/imya": async d => { const n = String(d.name || "").trim().slice(0, 40); if (!n) return out(400, { error: "Впиши имя" }); if (mine().acc) { const r = await akk("name", { name: n }); if (r.error) return out(r.code || 400, { error: r.error }); } box("kopusha-imya", n); return out(200, { ok: true, name: n }); },
 "/api/puls": async d => pass(await ask("puls", d)),
 "/api/ustroystva": async () => pass(await ask("me"), o => out(200, { who: 0, me: o.me, list: o.list, used: o.list.length, most: o.most, people: me(), place: 0 })),
 "/api/ubrat": async d => pass(d.id ? await ask("drop", { id: d.id }) : { ok: true }),
@@ -50,10 +54,10 @@ text.value = box("kopusha-pishu") || ""; text.addEventListener("input", () => bo
 d = el("dialog", { id: "say-d", class: "b-d", "aria-labelledby": "say-h", onclick: e => { if (e.target === d) d.close(); } }, el("div", { class: "b-in" }, el("div", { class: "b-top" }, el("h2", { id: "say-h", tabindex: "-1", autofocus: true }, "Написать автору"), el("button", { class: "b-x", type: "button", "aria-label": "Закрыть", onclick: () => d.close() }, "×")), el("p", { class: "b-mute" }, "Что сломалось, что непонятно, чего не хватает. Читает сам автор, ответ придёт сюда же."), list, form));
 list.hidden = true; document.body.append(d); d.showModal(); ask("talk").then(r => { if (r.talk) { show(r.talk); box("kopusha-otvet", String(r.talk.filter(m => m.who === "boss").length)); seen(replies); } }).catch(() => {});
 }
-window.beta = { ask, say, fresh: unread, sheet, box, mine, home, base: B, nice, dev,
+window.beta = { ask, akk: (act, data) => good(akk(act, data)), letter, icon, say, fresh: unread, sheet, box, mine, home, base: B, nice, dev,
 oops: o => { ask("oops", { ...o, dev: dev() }).catch(() => {}); },
-enter: async code => { const r = await ask("code", { code, dev: dev(), ver: ver(), src: box("kopusha-otkuda") || "" }); if (r.error) throw Object.assign(new Error(r.error), { code: r.code }); box("kopusha-beta", JSON.stringify({ token: r.token, code: r.code, tag: r.tag, key: r.key })); return r; } };
-if (app && !mine().token) { location.replace(B + "dostup/" + location.hash); return; }
+enter: async code => { const entry = box("kopusha-vhod") || "", r = await good(ask("code", { code, dev: dev(), ver: ver(), src: box("kopusha-otkuda") || "", entry })); box("kopusha-beta", JSON.stringify({ token: r.token, code: r.code, tag: r.tag, key: r.key, acc: !!entry })); box("kopusha-vhod", null); if (r.name) box("kopusha-imya", r.name); return r; } };
+if (app && !mine().token) { location.replace(B + "dostup/" + location.search + location.hash); return; }
 document.addEventListener("DOMContentLoaded", () => {
 for (const b of document.querySelectorAll("[data-say]")) b.addEventListener("click", say); if (demo) return; if (mine().token) for (const a of document.querySelectorAll("[data-code]")) a.textContent = "Мой доступ";
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), src = (new URLSearchParams(location.search).get("s") || "").toLowerCase(); if (/^[a-z0-9_-]{1,20}$/.test(src) && !box("kopusha-otkuda")) box("kopusha-otkuda", src);
