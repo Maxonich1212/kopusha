@@ -1,4 +1,4 @@
-window.KOPUSHA={"base":"/kopusha/","db":"https://ataoekfjmbxjjdyzzlno.supabase.co","key":"sb_publishable_Z4Cikmt46ymevnUrQv6W-g_eYbe2kNF","ver":"2cd977d075","host":"maxonich1212.github.io","door":"Бета-тест"};
+window.KOPUSHA={"base":"/kopusha/","db":"https://ataoekfjmbxjjdyzzlno.supabase.co","key":"sb_publishable_Z4Cikmt46ymevnUrQv6W-g_eYbe2kNF","ver":"e847fedd3e","host":"maxonich1212.github.io","door":"Бета-тест"};
 (function () {
 const C = window.KOPUSHA, B = C.base, real = window.fetch.bind(window), here = location.pathname.slice(B.length), app = here.startsWith("app/"), demo = here.startsWith("demo/app/"), UA = navigator.userAgent;
 const box = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { return null; } }, mine = () => { try { return JSON.parse(box("kopusha-beta")) || {}; } catch { return {}; } };
@@ -62,7 +62,7 @@ if (PAGE && !app && !test) {
 let last = Date.now(), touched = last, W = { sec: 0, taps: 0, btn: {}, n: demo ? 0 : 1 }; const still = PAGE === "demo" ? 3e5 : 6e4, tick = left => { const t = Date.now(), d = t - last; last = t; if (!demo && (document.visibilityState === "visible" || left === true) && t - touched < still && d < 3e4) W.sec += d / 1000; };
 const send = left => { tick(left); if (box("tiho") || (W.sec < 1 && !W.taps)) return; const w = W; W = { sec: 0, taps: 0, btn: {}, n: 0 }; ask("web", { page: PAGE, sec: Math.round(w.sec), taps: w.taps, btn: w.btn, n: w.n }).catch(() => {}); };
 for (const e of ["pointerdown", "keydown", "scroll"]) addEventListener(e, () => { tick(); touched = Date.now(); }, { passive: true, capture: true });
-addEventListener("click", e => { W.taps++; const b = !demo && PAGE !== "vhod" && e.target.closest?.("a, button, summary"), t = b && (b.dataset.was || b.dataset.t || b.getAttribute("aria-label") || b.innerText || "").replace(/\s+/g, " ").trim().slice(0, 40); if (t && (W.btn[t] || Object.keys(W.btn).length < 12)) W.btn[t] = (W.btn[t] || 0) + 1; }, { passive: true, capture: true });
+addEventListener("click", e => { W.taps++; const b = !demo && PAGE !== "vhod" && e.target.closest?.("a, button, summary"), t = b && (b.dataset.buy ? `Купить: ${(b.dataset.name || b.dataset.buy).replace("«Копуша» ", "").split(",")[0]}` : b.getAttribute("aria-label") || b.innerText || "").replace(/\s+/g, " ").trim().slice(0, 40); if (t && (W.btn[t] || Object.keys(W.btn).length < 12)) W.btn[t] = (W.btn[t] || 0) + 1; }, { passive: true, capture: true });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") send(true); else last = touched = Date.now(); }); addEventListener("pagehide", send); setInterval(tick, 5e3); setInterval(() => document.visibilityState === "visible" && send(), 6e4);
 }
 if (app && !mine().token) { location.replace(B + "dostup/" + location.search + location.hash); return; }
