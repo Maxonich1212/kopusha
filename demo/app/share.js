@@ -1,4 +1,4 @@
-const TEXT = "Веду деньги в Копуше. Пишу «кофе 250», и она сразу говорит, сколько ещё можно потратить сегодня. Посмотри демо:", home = new URL("../", import.meta.url).href.replace(/demo\/$/, "");
+const TEXT = "Веду бюджет в Копуше. Пишу «кофе 250», и трата сама встаёт на место. Посмотри демо:", home = new URL("../", import.meta.url).href.replace(/demo\/$/, "");
 export default ({ h, open, toast, kv, ui, me, R, D, draw }) => {
 const btn = (t, f, c = "") => h("button", { type: "button", class: `btn wide ${c}`, onclick: f }, t), url = () => `${home}?s=drug${/^[a-z0-9]{1,10}$/.test(me()?.tag || "") ? "-" + me().tag : ""}`, phone = matchMedia("(pointer: coarse)").matches && !!navigator.share;
 const done = () => { ui.told = { ...ui.told, done: 1 }; kv.set("told", ui.told); };

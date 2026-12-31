@@ -1,4 +1,4 @@
-const calm = matchMedia("(prefers-reduced-motion: reduce)"), PAD = 5, H = 64, R0 = 12;
+const calm = matchMedia("(prefers-reduced-motion: reduce)"), PAD = 4, H = 54, R0 = 12;
 const mk = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const icon = d => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); p.setAttribute("fill-rule", "evenodd"); s.append(p); return s; };
 export function tabBar(nav, items, go) {
