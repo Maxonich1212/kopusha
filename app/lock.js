@@ -1,0 +1,49 @@
+const ROUNDS = 310000, AWAY = 60e3, WAITS = [30, 60, 300, 900, 3600], b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), rnd = n => crypto.getRandomValues(new Uint8Array(n));
+export const stamp = async (pin, salt, n = ROUNDS) => b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: raw(salt), iterations: n }, await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]), 256));
+export const fresh = async pin => { const salt = b64(rnd(16)); return { salt, n: ROUNDS, hash: await stamp(pin, salt), fails: 0, until: 0 }; };
+export async function check(kv, pin, now = Date.now()) {
+const L = await kv.get("lock"); if (!L) return { ok: true }; if (L.until > now) return { wait: Math.ceil((L.until - now) / 1000) }; const fails = (L.fails || 0) + 1, until = fails >= 5 ? now + WAITS[Math.min(fails - 5, WAITS.length - 1)] * 1000 : 0;
+await kv.set("lock", { ...L, fails, until }); if (await stamp(pin, L.salt, L.n) !== L.hash) return until ? { wait: Math.ceil((until - now) / 1000) } : { left: 5 - fails }; await kv.set("lock", { ...L, fails: 0, until: 0 }); return { ok: true };
+}
+const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent), BIO = apple ? "Face ID или Touch ID" : "Лицо или отпечаток";
+export const canBio = async () => { try { return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; } };
+const bioNew = async () => { const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: "Копуша" }, user: { id: rnd(16), name: "Копуша", displayName: "Копуша" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60e3, attestation: "none" } }); return b64(c.rawId); };
+const bioAsk = async id => { const c = await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: raw(id), transports: ["internal"] }], userVerification: "required", timeout: 60e3 } }); return !!(new Uint8Array(c.response.authenticatorData)[32] & 4); };
+export default function lock(kv, h, ui, kopusha) {
+const box = h("dialog", { id: "lock", "aria-label": "Вход по коду" }); document.body.append(box); let need = false, left = 0, busy = false, done = null;
+box.addEventListener("cancel", e => e.preventDefault()); box.addEventListener("close", () => { if (need) box.showModal(); }); const show = () => { if (!box.open) box.showModal(); }, hide = () => { need = false; box.open && box.close(); box.replaceChildren(); };
+const pet = kopusha(null, {}), art = () => pet.el;
+function pad(title, sub, ok, { bio, foot } = {}) {
+let pin = ""; const dots = h("div", { class: "dots", "aria-hidden": "true" }, [0, 1, 2, 3].map(() => h("i"))), say = h("p", { class: "say", role: "status" }, sub), paint = () => [...dots.children].forEach((d, i) => d.classList.toggle("on", i < pin.length));
+const press = async d => { if (busy || pin.length > 3) return; pin += d; paint(); if (pin.length < 4) return; busy = true; const t = pin; const bad = await ok(t); busy = false; if (!bad) return; pin = ""; paint(); say.textContent = bad; dots.classList.remove("no"); dots.offsetWidth; dots.classList.add("no"); }, back = () => { if (!busy) { pin = pin.slice(0, -1); paint(); } };
+const key = (t, f, label, cls = "") => h("button", { type: "button", class: "key-n " + cls, "aria-label": label || t, onclick: f }, t), keys = h("div", { class: "keys" }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => key(String(n), () => press(String(n)))), bio ? key(face(), bio, BIO, "flat") : h("i"), key("0", () => press("0")), key(sign("M9.500 6h9A1.500 1.500 0 0 1 20 7.500v9a1.500 1.500 0 0 1-1.500 1.500h-9L4 12zM11.500 9.800l4 4.400M15.500 9.800l-4 4.400"), back, "Стереть", "flat"));
+box.replaceChildren(art(), h("h1", { tabindex: "-1", autofocus: true }, title), dots, say, keys, foot || ""); box.onkeydown = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace") back(); }; show(); return t => { say.textContent = t; };
+}
+const sign = d => { const e = h("span", { class: "bio" }); e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; return e; }, face = () => sign("M4 8.500V6a2 2 0 0 1 2-2h2.500M15.500 4H18a2 2 0 0 1 2 2v2.500M20 15.500V18a2 2 0 0 1-2 2h-2.500M8.500 20H6a2 2 0 0 1-2-2v-2.500M9 9.500v1M15 9.500v1M12 9.500v3.200h-.8M9.200 15.200c1.700 1.200 3.900 1.200 5.600 0");
+const span = s => (s < 60 ? `${s} с` : `${Math.ceil(s / 60)} мин`), free = () => { hide(); done?.(); done = null; };
+async function ask(auto = true) {
+const L = await kv.get("lock"); if (!L) return free(); need = true; const bio = L.cred ? async () => { try { if (await bioAsk(L.cred)) { await kv.set("lock", { ...L, fails: 0, until: 0 }); free(); } } catch { say("Не узнал. Введи код."); } } : null;
+const say = pad("Введи код", L.until > Date.now() ? `Слишком много попыток. Подожди ${span(Math.ceil((L.until - Date.now()) / 1000))}` : "", async pin => { const r = await check(kv, pin); if (r.ok) { free(); return ""; } return r.wait ? `Слишком много попыток. Подожди ${span(r.wait)}` : `Код не подошёл${r.left < 3 ? `. Осталось попыток: ${r.left}` : ""}`; }, { bio, foot: h("button", { class: "link", type: "button", onclick: lost }, "Забыл код") }); if (bio && auto) bio();
+}
+function lost() {
+const say = h("p", { class: "say", role: "status" }), b = h("button", { class: "btn main wide", type: "button", onclick: async () => { b.disabled = true; try { for (const p of ["/api/vyhod", "/api/konec"]) if (!(await fetch(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).ok) throw 0; await kv.set("lock", { ...(await kv.get("lock")), lost: 1 }); await (await navigator.serviceWorker?.getRegistration("/kopusha/app/"))?.unregister(); for (const k of await caches.keys()) if (k.startsWith("kopusha-")) await caches.delete(k); location.href = "/kopusha/dostup/"; } catch { say.textContent = "Нужен интернет"; b.disabled = false; } } }, "Войти заново");
+box.onkeydown = null; box.replaceChildren(art(), h("h1", { tabindex: "-1" }, "Забыл код"), h("p", {}, "Войди в свой аккаунт ещё раз, и код снимется. Записи останутся на месте."), say, b, h("button", { class: "btn wide", type: "button", onclick: () => ask(false) }, "Назад"));
+}
+async function gate() {
+const L = await kv.get("lock"); if (!L) return; ui.lock = true; if (L.lost) try { if ((await fetch("/api/me", { cache: "no-store" })).ok) { await kv.del("lock"); ui.lock = false; return "Код снят. Новый можно придумать в настройках"; } } catch {  }
+await new Promise(ok => { done = ok; ask(); });
+}
+document.addEventListener("visibilitychange", async () => {
+if (document.visibilityState === "hidden") { if (!ui.lock || need || busy) return; left = Date.now(); need = true; box.onkeydown = null; box.replaceChildren(art()); return show(); }
+if (!left) return; const long = Date.now() - left > AWAY; left = 0; if (long) ask(); else free();
+});
+const make = () => new Promise(ok => { need = true; const quit = () => h("button", { class: "link", type: "button", onclick: () => { hide(); ok(false); } }, "Не надо"), first = why => pad("Придумай код", why || "Четыре цифры", async a => { pad("Повтори код", "Ещё раз те же цифры", async b => { if (a !== b) { first("Не совпало, начни сначала"); return ""; } const old = await kv.get("lock"); await kv.set("lock", { ...(await fresh(a)), cred: old?.cred || null }); ui.lock = true; hide(); ok(true); return ""; }, { foot: quit() }); return ""; }, { foot: quit() }); first(); });
+const prove = () => new Promise(ok => { need = true; pad("Введи код", "Тот, что стоит сейчас", async pin => { const r = await check(kv, pin); if (r.ok) { hide(); ok(true); return ""; } return r.wait ? `Подожди ${span(r.wait)}` : "Код не подошёл"; }, { foot: h("button", { class: "link", type: "button", onclick: () => { hide(); ok(false); } }, "Не надо") }); });
+async function screen({ open, close, toast, draw }) {
+const L = await kv.get("lock"), can = await canBio(), mute = t => h("p", { class: "mute" }, t), again = () => screen({ open, close, toast, draw }), bioOn = async () => { try { const cred = await bioNew(); await kv.set("lock", { ...(await kv.get("lock")), cred }); toast("Готово, можно входить без цифр"); again(); } catch { toast("Не получилось. Код работает и так"); } };
+if (!L) return open("Код для входа", h("p", {}, "Копуша будет спрашивать четыре цифры при открытии и после минуты отсутствия."), mute("Код закрывает записи от того, кто взял твой телефон в руки. Главная защита всё равно блокировка самого телефона."), h("button", { class: "btn main wide", onclick: async () => { if (!(await make())) return; draw(); toast("Код включён"); again(); } }, "Придумать код"));
+open("Код для входа", h("p", {}, "Код включён. В напоминаниях не будет сумм и названий."), can ? L.cred ? h("button", { class: "btn wide", onclick: async () => { if (!(await prove())) return; await kv.set("lock", { ...(await kv.get("lock")), cred: null }); toast("Теперь только код"); again(); } }, `Выключить ${BIO}`) : h("button", { class: "btn main wide", onclick: bioOn }, `Включить ${BIO}`) : mute("Лицо или отпечаток на этом устройстве недоступны."),
+h("button", { class: "btn wide", onclick: async () => { if (await prove() && await make()) toast("Код сменился"); again(); } }, "Сменить код"), h("button", { class: "btn warn wide", onclick: async () => { if (!(await prove())) return; await kv.del("lock"); ui.lock = false; close(); draw(); toast("Код снят"); } }, "Убрать код"));
+}
+return { gate, screen };
+}

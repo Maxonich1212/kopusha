@@ -1,0 +1,51 @@
+/* Весь внешний вид собран здесь: поменять дизайн значит поменять эти строки. Общее для сайта и приложения. */
+@font-face { font-family: Unbounded; font-weight: 500; src: url(/kopusha/fonts/unbounded-500.ttf); font-display: swap; } @font-face { font-family: Unbounded; font-weight: 900; src: url(/kopusha/fonts/unbounded-900.ttf); font-display: swap; }
+:root {
+  --night: #2B2981; --deep: #1B1048; --sun: #F7D32E; --rose: #E6A2BE; --ember: #E8552F; --violet: #5A4FDB; --lilac: #A79FFF;
+  --page: #E9EAF8; --card: #FFFFFF; --soft: #F1F1FC; --line: rgb(43 41 129 / .13);
+  --ink: #17123B; --mute: #57527C; --on-ink: #FFFFFF; --on-ink-mute: #C9C6F0;
+  --green: #0B7548; --amber: #8A5000; --red: #BC2F1C; --green-on-ink: #6FE0A6; --amber-on-ink: #FFD05A; --red-on-ink: #FF9C86;
+  --glass: rgb(255 255 255 / .62); --glass-hi: rgb(255 255 255 / .82); --field: rgb(255 255 255 / .72); --edge: inset 0 0 0 1px rgb(255 255 255 / .65); --ink-glass: rgb(27 16 72 / .92); --blur: blur(18px) saturate(1.5);
+  --r-s: 14px; --r-m: 20px; --r-l: 30px; --shadow: 0 8px 26px rgb(43 41 129 / .1); --shadow-ink: 0 18px 44px rgb(27 16 72 / .32);
+  --spring: cubic-bezier(.3, 1.45, .5, 1); --out: cubic-bezier(.2, .8, .2, 1);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --head: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --loud: Unbounded, ui-rounded, system-ui, sans-serif;
+  --grain: url(/kopusha/img/grain.png) 0 0 / 96px;
+  color-scheme: light;
+}
+/* Монеты и холмы за стеклом. Чем спокойнее с деньгами, тем выше они плывут: класс amber их притормаживает, red роняет на дно. */
+.air { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.air i { position: absolute; width: var(--s); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); animation: sway 12s ease-in-out infinite alternate; transition: translate 1.4s var(--out); }
+.air i:nth-child(1) { --s: 460px; --c: rgb(167 159 255 / .55); left: -180px; top: -90px; } .air i:nth-child(2) { --s: 420px; --c: rgb(230 162 190 / .5); right: -190px; top: 14%; animation-duration: 15s; animation-delay: -6s; } .air i:nth-child(3) { --s: 360px; --c: rgb(247 211 46 / .34); left: -120px; top: 46%; animation-duration: 13s; animation-delay: -3s; } .air i:nth-child(4) { --s: 480px; --c: rgb(110 107 201 / .36); right: -210px; top: 66%; animation-duration: 17s; animation-delay: -9s; }
+.air i:nth-child(n+5) { background: var(--sun); --s: 26px; opacity: .85; animation-duration: 9s; } .air i:nth-child(5) { left: 7%; top: 31%; } .air i:nth-child(6) { --s: 16px; right: 9%; top: 57%; animation-delay: -5s; }
+.air.amber i { animation-duration: 24s; translate: 0 5vh; } .air.red i { animation-play-state: paused; translate: 0 13vh; } .air.red i:nth-child(3) { --c: rgb(232 85 47 / .34); } .air.red i:nth-child(n+5) { background: var(--ember); }
+@keyframes sway { from { transform: translate(-14px, -22px); } to { transform: translate(18px, 24px); } }
+/* Слово, буквы которого качаются одна за другой */
+.bob { display: inline-flex; } .bob i { font-style: normal; animation: bob 2.8s ease-in-out infinite; } .bob i:nth-child(2) { animation-delay: .16s; } .bob i:nth-child(3) { animation-delay: .32s; } .bob i:nth-child(4) { animation-delay: .48s; } .bob i:nth-child(5) { animation-delay: .64s; } .bob i:nth-child(6) { animation-delay: .8s; } .bob i:nth-child(7) { animation-delay: .96s; }
+@keyframes bob { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-.2em); } }
+
+/* Копуша: мех это картинка, глаза живые. --x и --y куда смотрит, --lid насколько прикрыты веки */
+.kop { --x: 0; --y: .2; --lid: .46; position: relative; display: block; width: var(--w, 80px); aspect-ratio: 520/440; container-type: inline-size; } .kop img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; user-select: none; -webkit-user-drag: none; }
+.eye { position: absolute; width: 16.6%; aspect-ratio: 1; top: 37.2%; left: 30.9%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 40% 45%, #fff 30%, #D9D3EE); } .eye + .eye { left: 52.5%; }
+.eye b { position: absolute; width: 54%; aspect-ratio: 1; left: 23%; top: 23%; border-radius: 50%; background: radial-gradient(circle at 66% 44%, #fff 9%, #130B33 10.5% 63%, var(--sun) 65%); translate: calc(var(--x) * 42%) calc(var(--y) * 42%); }
+.eye u { position: absolute; left: -4%; width: 108%; height: 108%; top: -108%; translate: 0 calc(var(--lid) * 96%); background: radial-gradient(circle at 66% 62%, #A79FFF, #5A4FDB 74%); box-shadow: 0 .8cqw 1.4cqw rgb(27 16 72 / .4); } .kop.blink u { translate: 0 100%; transition: translate .09s ease-in; } .kop u { transition: translate .16s ease-out; }
+.kop.hop { animation: hop .7s var(--spring); } @keyframes hop { 30% { transform: translateY(-14%) scaleY(1.05); } 62% { transform: translateY(0) scaleY(.94) scaleX(1.03); } }
+
+/* «Думаю»: точки складываются в узор, по словам пробегает свет */
+.think { display: inline-flex; align-items: center; gap: 12px; height: 48px; padding: 0 22px 0 14px; border-radius: 24px; background: var(--deep); color: var(--on-ink); font-weight: 600; } .think canvas { width: 26px; height: 26px; } .think span { background: linear-gradient(100deg, #8F89C9 40%, #fff 50%, #8F89C9 60%) 0 0/250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 2.2s linear infinite; } @keyframes sheen { from { background-position: 120% 0; } to { background-position: -40% 0; } }
+
+/* Состояния с лицом */
+.chipf { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 13px 0 7px; border-radius: 12px; font-size: 14px; font-weight: 600; white-space: nowrap; background: var(--bg); color: var(--fg); } .face { width: 22px; height: 22px; flex: none; color: var(--fc, currentColor); overflow: visible; }
+.face .r { fill: none; stroke: currentColor; stroke-width: 2; } .face .t { opacity: .28; } .face .m { fill: none; stroke: var(--in, currentColor); stroke-width: 1.7; stroke-linecap: round; } .face .e { fill: var(--in, currentColor); transform-box: fill-box; transform-origin: center; animation: wink 4.6s infinite; } .face .f { fill: currentColor; } @keyframes wink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+.draft { --bg: #ECECF2; --fg: #45405F; --fc: #77718F; } .todo { --bg: #EAE4FC; --fg: #43229B; --fc: #6B45D6; } .half { --bg: #FCE5D6; --fg: #84380F; --fc: #C6561C; } .look { --bg: #DFE8FD; --fg: #1F3F9B; --fc: #3B63D9; } .done { --bg: #D8F4E1; --fg: #14603A; --fc: #2A9857; } .love { --bg: #F9DCE8; --fg: #8E1450; --fc: #C62B72; } .wait { --bg: #FBF0BC; --fg: #5F4900; --fc: #957200; } .bad-c { --bg: #FADAD6; --fg: #951B12; --fc: #C62D21; } .done .face, .love .face { --in: #fff; }
+
+/* Ввод кода: светлые прозрачные клетки, как привыкли все. Знаки двигаются как в ролике 625.mp4, потом клетки сливаются в полосу со словом */
+.cells { --cell: rgb(96 96 128 / .11); --r: 13px; position: relative; display: flex; justify-content: center; gap: 7px; height: 50px; transition: gap .26s var(--out); } .cells input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 17px; text-transform: uppercase; border: 0; padding: 0; caret-color: transparent; z-index: 1; cursor: text; }
+.cells i { flex: 0 1 46px; min-width: 0; height: 50px; position: relative; display: grid; place-items: center; font: 500 25px/1 ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; color: var(--ink); background: var(--cell); box-shadow: inset 0 0 0 1px rgb(96 96 128 / .16); border-radius: var(--r); transition: margin .26s var(--out), flex-basis .26s var(--out), opacity .2s, background .28s, color .28s, box-shadow .28s; } .cells:not(.join) i.gap { margin-left: 10px; }
+.cells b { grid-area: 1/1; font-weight: inherit; } .cells .in { animation: cell-in .15s var(--out) both; } .cells .mix { animation: cell-mix .14s ease-out both; } .cells .out { animation: cell-out .17s ease-in forwards; } @keyframes cell-in { from { transform: translateY(10px); opacity: 0; } } @keyframes cell-mix { from { transform: translateY(5px); filter: blur(5px); opacity: 0; } } @keyframes cell-out { to { transform: translateY(-13px); filter: blur(5px); opacity: 0; } }
+.cells i.on { background: #fff; box-shadow: inset 0 0 0 2px var(--violet), 0 4px 14px rgb(90 79 219 / .18); } .cells i.on::after { content: ""; position: absolute; width: 2px; height: 24px; border-radius: 1px; background: var(--violet); animation: caret 1.1s steps(1) infinite; } @keyframes caret { 50% { opacity: 0; } }
+.cells.join { --cell: #ECECF3; gap: 0; } .cells.join i { border-radius: 0; margin: 0; } .cells.join i { box-shadow: 1px 0 0 var(--cell); } .cells.join i:first-of-type { border-radius: var(--r) 0 0 var(--r); } .cells.join i.last, .cells.join:not(.yes, .no) i:last-of-type { border-radius: 0 var(--r) var(--r) 0; box-shadow: none; } .cells.join i.off { flex-basis: 0; opacity: 0; }
+.cells.join.yes { --cell: #D8F4E1; } .cells.yes i { color: #14603A; } .cells.join.no { --cell: #FADAD6; } .cells.no i { color: #951B12; } .cells.shake { animation: shake .34s; } @keyframes shake { 15%, 55% { transform: translateX(-8px); } 35%, 75% { transform: translateX(8px); } }
+@media (max-width: 480px) { .cells { --r: 10px; gap: 4px; } .cells, .cells i { height: 40px; } .cells i { font-size: 22px; } .cells:not(.join) i.gap { margin-left: 8px; } } @media (max-width: 379px) { .cells, .cells i { height: 38px; } .cells i { font-size: 20px; } }
+
+@media (prefers-reduced-motion: reduce) { .air i, .bob i, .think span, .face .e, .cells.shake, .cells b, .kop.hop { animation: none; } .think span { color: #fff; } }
+@media (prefers-reduced-transparency: reduce) { :root { --glass: #fff; --glass-hi: #fff; --field: #fff; --ink-glass: #1B1048; } }
