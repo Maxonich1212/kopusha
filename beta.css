@@ -1,6 +1,4 @@
 /* Окно поддержки, страница входа и приветствие. Цвета берутся из tokens.css. */
-/* Единственный вход: маленькая кнопка в шапке. Рисунок ниже 44 точек, нажимается вся высота строки */
-header nav .door-b { position: relative; min-height: 32px; margin: 6px 0; padding: 0 13px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 14px; } header nav .door-b::after { content: ""; position: absolute; inset: -6px -4px; } header nav .door-b:hover { background: var(--night); }
 #buygo { margin-top: 18px; } #buymsg.bad { color: var(--ink); }
 /* Страница доступа */
 #sub { text-wrap: balance; overflow-wrap: anywhere; } #dostup { display: grid; gap: 16px; } #dostup form { display: grid; gap: 16px; } #dostup .msg:empty { display: none; } .b-file { display: flex; align-items: center; gap: 12px; } .b-file span:first-child { flex: 1; min-width: 0; } .b-file b, .b-file .mute { display: block; } .b-file .mute { font-size: 15px; } .b-file .btn { min-height: 46px; padding: 0 20px; } .b-links { display: grid; justify-items: start; gap: 6px; } .b-links .btn { margin-bottom: 4px; background: var(--soft); box-shadow: none; }

@@ -1,4 +1,4 @@
-window.KOPUSHA={"base":"/kopusha/","db":"https://ataoekfjmbxjjdyzzlno.supabase.co","key":"sb_publishable_Z4Cikmt46ymevnUrQv6W-g_eYbe2kNF","ver":"e847fedd3e","host":"maxonich1212.github.io","door":"Бета-тест"};
+window.KOPUSHA={"base":"/kopusha/","db":"https://ataoekfjmbxjjdyzzlno.supabase.co","key":"sb_publishable_Z4Cikmt46ymevnUrQv6W-g_eYbe2kNF","ver":"dce70e71d8","host":"maxonich1212.github.io","test":true};
 (function () {
 const C = window.KOPUSHA, B = C.base, real = window.fetch.bind(window), here = location.pathname.slice(B.length), app = here.startsWith("app/"), demo = here.startsWith("demo/app/"), UA = navigator.userAgent;
 const box = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { return null; } }, mine = () => { try { return JSON.parse(box("kopusha-beta")) || {}; } catch { return {}; } };
@@ -67,7 +67,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 }
 if (app && !mine().token) { location.replace(B + "dostup/" + location.search + location.hash); return; }
 document.addEventListener("DOMContentLoaded", () => {
-for (const b of document.querySelectorAll("[data-say]")) { b.addEventListener("click", say); b.hidden = !mine().token; } if (demo) return; if (mine().token) for (const a of document.querySelectorAll("[data-code]")) { a.textContent = "Моя Копуша"; a.classList.remove("door-b"); }
+for (const b of document.querySelectorAll("[data-say]")) { b.addEventListener("click", say); b.hidden = !mine().token; } if (demo) return; if (mine().token || box("kopusha-vhod")) for (const a of document.querySelectorAll("[data-code]")) a.textContent = "Моя Копуша";
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), src = (new URLSearchParams(location.search).get("s") || "").toLowerCase(); if (/^[a-z0-9_-]{1,20}$/.test(src) && !box("kopusha-otkuda")) box("kopusha-otkuda", src);
 try {
 if (app) { const k = "a" + new Date().toDateString(); if (box("kopusha-den") !== k) { box("kopusha-den", k); ask("step", { what: home ? "home" : "app" }).catch(() => {}); } }

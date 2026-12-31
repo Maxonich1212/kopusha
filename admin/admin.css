@@ -30,3 +30,4 @@ body { padding-top: max(20px, env(safe-area-inset-top)); padding-bottom: calc(en
 .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; padding: 5px 0; } .bar > span:first-child { font-weight: 600; overflow-wrap: anywhere; } .bar .track { grid-column: 1 / -1; } #list .bar .track { background: #fff; } .lab { display: grid; gap: 6px; font-weight: 600; } .lab input { font-weight: 400; width: 100%; } .form .picks { margin: 0; }
 @media (max-width: 800px) { .nums { grid-template-columns: 1fr 1fr; } } @media (prefers-reduced-motion: reduce) { #one .sw i { transition: none; } }
 #top .call button:first-child { grid-column: 1 / -1; } #one textarea { margin-top: 10px; }
+#one .air { margin: 14px 0; }
