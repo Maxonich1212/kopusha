@@ -21,6 +21,7 @@ const h = bare(text); if (h.trim().length < 2) return ""; const mine = past?.get
 return MORE.find(([w]) => h.includes(w))?.[1] || EAR.find(([w]) => k.includes(w))?.[1] || ruleOf(h.trim()) || "";
 }
 export function habits(list) { const m = new Map(); for (const r of list) if (r.cat && !r.chek && !r.x) { const k = bare(r.text || "").trim(); if (k.length > 2) m.set(k, r.cat); } return m; }
+const EARN = /(^|\s)(?:отработа|заработа|за\s+смену|за\s+(?:день|сутки)\s+работы|смен[ауы](?=\s|$))/i;
 const EAT = /(^|\s)(?:(?:по|с|вы)?(?:кушал|обедал|ужинал|завтракал|пил)|поел|съел|ел|перекусил)[аи]?(?=\s)|(^|\s)в\s+(?:кафе|ресторан|бар|кофейн|столов|пиццери|пекарн|макдон|бургер)/i, OTHER = /(^|\s)(?:купил|заказал|заплатил|оплатил|потратил|заехал|заш[её]л|зашл|сходил|взял|скинул|перев[её]л|отдал|магазин)[аи]?(?=\s)/i;
 const EMPTY = /^(?:(?:я|мы|ну|так|вот|короче|значит|потом|затем|ещё|еще|а|и|также|тоже|там|это|за|на)\s+)+(?=[^\d\s])/i, DID = /^(?:купил|покупал|потратил|заплатил|оплатил|покушал|кушал|скушал|съел|поел|выпил|заказал|приобр[её]л|ушло|взял(?=[аи]?\s+(?!в\s|у\s)))[аои]?\s+(?:(?:за|на|себе|домой|ещё|еще|там|из|было)\s+)*/i;
 export function tidy(text, own = []) {
@@ -36,10 +37,11 @@ const now = out.map(p => p.t).join(" ").replace(/[.!?]\s*$/, ""), a = words(live
 if (a.length > 1 && b.length < a.length * .6 && low(a[0]) !== low(b[0])) kept = `${kept} ${live}`.trim(); live = now; return `${kept} ${live}`.trim();
 };
 }
-export function understand(text, { today, day = today, own = [], past, free = false }) {
+export function understand(text, { today, day = today, own = [], past, free = false, work = false }) {
 const s = free ? digits(text).replace(EMPTY, "") : text, know = t => category(t, own) !== "Разное" || !!guess(t, past); let eat = false, last = "";
 return parts(s, today, day, own, { free, know }).map(x => {
 const ate = [...x.text.matchAll(new RegExp(EAT, "gi"))].at(-1)?.index ?? -1, did = [...x.text.matchAll(new RegExp(OTHER, "gi"))].at(-1)?.index ?? -1; if (ate >= 0 || did >= 0) eat = ate >= did; let t = (free ? tidy(x.text, own) : x.text).slice(0, 400); if (free && last && /^[\d\s.,]+$/.test(t)) t = `${last} ${t}`; const c = category(t, own); last = bare(t).trim();
-let cat = c === "Разное" ? guess(t, past) : ""; if (eat && (c === FOOD || c === "Разное" && (!cat || cat === FOOD))) cat = CAFE; return { ...x, text: t, ...(cat && cat !== c && { cat }) };
+let cat = c === "Разное" ? guess(t, past) || (EARN.test(t) ? "Подработка" : "") : work && /(^|\s)чаев/i.test(t) ? "Подработка" : "";
+if (eat && (c === FOOD || c === "Разное" && (!cat || cat === FOOD))) cat = CAFE; return { ...x, text: t, ...(cat && cat !== c && { cat }) };
 });
 }

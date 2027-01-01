@@ -11,7 +11,7 @@ const settle = (p, sum) => { const r = p.net > 0 ? put(`${p.name === C.NOBODY ? 
 function person(name) {
 const p = R().debts.find(q => q.name === name); if (!p) return; const mine = p.net < 0, all = Math.abs(p.net);
 open(p.name, h("div", { class: "bigline" }, h("span", { class: "mute" }, !p.net ? "Никто никому не должен" : mine ? "Тебе нужно вернуть" : "Тебе вернут"), h("b", { class: "num" }, rub(all)), p.net ? state(p) : ""),
-mine ? mute(p.when === null ? "Поставь срок, и Копуша заранее отложит эти деньги из дневной суммы." : p.owed ? "Срок раньше зарплаты, поэтому деньги уже вычтены из дневной суммы." : "Когда до срока не останется зарплаты, деньги вычтутся из дневной суммы сами.") : "",
+mine ? mute(p.when === null ? "Поставь срок, и Копуша заранее отложит эти деньги из дневной суммы." : p.owed ? `Вернуть нужно ${R().upto}, поэтому деньги уже вычтены из дневной суммы.` : "Когда подойдёт срок, деньги вычтутся из дневной суммы сами.") : "",
 p.net ? [btn(mine ? "Отдал всё" : "Вернули всё", () => settle(p, all), "main"), h("div", { class: "ends" }, h("button", { type: "button", onclick: () => part(p) }, h("b", {}, "Часть"), h("small", {}, mine ? "Отдал не всё" : "Вернули не всё")), h("button", { type: "button", onclick: () => term(p) }, h("b", {}, "Срок"), h("small", {}, p.due ? C.dayName(N(p.due)) : "Не выбран")))] : "",
 p.list.length || p.was ? h("p", { class: "lab done-l" }, "Как было") : "", lines([...p.list].reverse()), p.was ? h("div", { class: "row" }, h("span", { class: "grow mute" }, p.was > 0 ? "Старый долг, вернут тебе" : "Старый долг, вернёшь ты"), h("b", { class: "num" }, rub(p.was))) : "", p.id ? btn("Удалить старый долг", () => drop(D.map.get(p.id), `Долг «${p.name}»`), "warn") : "");
 }

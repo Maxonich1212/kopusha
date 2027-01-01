@@ -152,6 +152,14 @@ return { list: L.sort((a, b) => b.twin - a.twin || at.get(a.kind) - at.get(b.kin
 }
 export const PAYDAYS = ["pd", "av", "pdb", "avb"], WAIT = 7;
 export const EMPTY = () => ({ set: { names: [] }, rec: [], pay: [], goals: [], lim: {}, cats: [], words: [], todo: [], hab: [], debts: [] });
+export const dow = n => (n + 4) % 7 || 7;
+export const byDates = s => !s.job || s.job === "mon" || s.job === "day" && s.out === "mon", byWeek = s => !!s.wday && (s.job === "week" || s.job === "day" && s.out === "week");
+export function worksOn(s, n) {
+if (s.job !== "day") return false; const c = /^(\d+)\/(\d+)$/.exec(s.cyc || ""); if (c && s.cycd) { const a = +c[1], L = a + +c[2]; return ((n - num(s.cycd)) % L + L) % L < a; } return (s.wd || "").includes(dow(n));
+}
+const shiftsOf = (S, E) => [...E.filter(e => e.sm).map(e => ({ id: e.id, n: e.n, sum: e.sum, now: true })), ...(S.shifts || []).filter(r => !r.st).map(r => ({ id: r.id, n: num(r.d), sum: N(r.sum), now: false }))].sort((a, b) => a.n - b.n);
+const marksOf = S => new Map((S.shifts || []).filter(r => r.st).map(r => [num(r.d), r]));
+export function monthly(s) { if (!(s.rate > 0)) return null; const c = /^(\d+)\/(\d+)$/.exec(s.cyc || ""), k = s.job === "week" ? 52 / 12 : s.job !== "day" ? 0 : c ? 365 / 12 * c[1] / (+c[1] + +c[2]) : (s.wd || "").length * 52 / 12; return k ? Math.round(s.rate * k / 100) * 100 : null; }
 export function compute(S, todayStr) {
 const T = num(todayStr), [Y, M, D] = ymd(T), DIM = dim(Y, M), set = S.set || {};
 const START = set.start ? num(set.start) : T, ready = typeof set.bal === "number";
@@ -161,12 +169,14 @@ for (const e of E) if (e.type) { at(e.type + e.mk, e.sum); if (e.type === "Ра�
 const MKC = mk(Y, M), MKP = mk(Y, M - 1);
 const pick = (f) => sum(E.filter(f).map(e => e.sum));
 const by = (t, k) => tot.get(t + k) || 0, inCat = (c, k) => tot.get(c + "|" + k) || 0;
-const on = (x, i) => { const [y, m] = ymd(date(Y, M + i, 1)); return date(y, m, Math.min(x, dim(y, m))); }, slots = PAYDAYS.map(k => set[k]).filter(Boolean).map(x => { const p = on(x, 0) <= T, was = on(x, p ? 0 : -1); return { was, next: on(x, p ? 1 : 0), after: on(x, p ? 2 : 1) }; });
-const bigIn = set.inc ? set.inc / 4 : 5000, wage = e => e.type === "Доход" && (e.cat === "Зарплата" || /пенси|стипенди|пособи/.test(e.h)) || (e.type === "Доход" || e.type === "Плюс") && e.sum >= bigIn;
-const came = p => { const lo = Math.max(p - 5, ...slots.flatMap(s => [s.was, s.next]).filter(d => d < p).map(d => d + 1)); return E.some(e => e.n >= lo && e.n <= T && wage(e)); };
-const late = ready ? slots.map(s => s.was).filter(d => d > START && T - d <= WAIT && !came(d)) : [], wait = late.length ? Math.max(...late) : null;
-const pds = [...slots.map(s => (s.next - T <= 5 && came(s.next) ? s.after : s.next)), ...(wait === null ? [] : [T + 3])];
-const PAY = pds.length ? Math.min(...pds) : date(Y, M + 1, 1), DAYS = PAY - T;
+const on = (x, i) => { const [y, m] = ymd(date(Y, M + i, 1)); return date(y, m, Math.min(x, dim(y, m))); }, slots = PAYDAYS.filter((_, i) => i > 1 || byDates(set)).map(k => set[k]).filter(Boolean).map(x => { const p = on(x, 0) <= T, was = on(x, p ? 0 : -1); return { was, next: on(x, p ? 1 : 0), after: on(x, p ? 2 : 1), pre: 5, lim: WAIT }; });
+if (byWeek(set)) { const was = T - (dow(T) - set.wday + 7) % 7; slots.push({ was, next: was + 7, after: was + 14, pre: 2, lim: 3 }); }
+const bigIn = set.inc ? set.inc / 4 : 5000, wage = e => !e.sm && (e.type === "Доход" && (e.cat === "Зарплата" || /пенси|стипенди|пособи/.test(e.h)) || (e.type === "Доход" || e.type === "Плюс") && e.sum >= bigIn);
+const came = (p, pre = 5) => { const lo = Math.max(p - pre, ...slots.flatMap(s => [s.was, s.next]).filter(d => d < p).map(d => d + 1)); return E.some(e => e.n >= lo && e.n <= T && wage(e)); };
+const end = set.term === "d" && set.till && num(set.till) >= T ? num(set.till) : null, pay = slots.length > 0 && set.term !== "m" && end === null, late = ready && pay ? slots.filter(s => s.was > START && T - s.was <= s.lim && !came(s.was, s.pre)).map(s => s.was) : [], wait = late.length ? Math.max(...late) : null;
+const pds = [...slots.map(s => (s.next - T <= s.pre && came(s.next, s.pre) ? s.after : s.next)), ...(wait === null ? [] : [T + 3])];
+const PAY = pay ? Math.min(...pds) : end !== null ? end + 1 : date(Y, M + 1, 1), DAYS = PAY - T;
+const upto = pay ? "до зарплаты" : end === null ? `до конца ${MONTHS_OF[M - 1]}` : `до ${dayName(end)}`, past = set.term === "d" && end === null && set.till ? num(set.till) : null;
 const asof = t => N(set.bal) + E.reduce((s, e) => (e.n <= t && e.type ? s + SIGN[e.type] * e.sum : s), 0), balance = asof(T);
 const pays = S.pay.map(p => ({ ...p })).filter(p => p.name && p.sum && p.day);
 const back = [0, 1, 2, 3].map(i => { const [y, m] = ymd(date(Y, M - i, 1)); return { y, m, s: date(y, m, 1), k: y * 100 + m }; });
@@ -208,7 +218,7 @@ const whole = took > .99, cutUp = [...big.filter(e => e.sum > cover).map(e => ({
 const cutNote = cutUp.length && per > 0 ? `${cutUp.length > 1 ? `Крупных трат ${cutUp.length}, вместе ${rub(sum(cutUp.map(x => x.e.sum)))}` : `Крупная трата ${rub(cutUp[0].e.sum)}`}: берём по ${rub(sum(cutUp.map(x => x.a)))} в день` : "";
 const lack = Math.max(0, owed + hold - balance), status = !ready ? "new" : left <= 0 ? "red" : left < 0.3 * per ? "amber" : "green";
 const note = { new: "заполни «Настройку»", green: `потрачено ${rub(spent)} из ${rub(r10(per))}`, amber: `почти всё: было ${rub(r10(per))}`,
-red: lack ? `до зарплаты не хватает ${rub(lack)}` : per < 1 ? "всё расписано, на жизнь ничего не осталось" : DAYS > 1 ? `перебор, завтра по ${rub(r10(tomorrow))}` : "перебор, завтра зарплата" }[status];
+red: lack ? `${upto} не хватает ${rub(lack)}` : per < 1 ? "всё расписано, на жизнь ничего не осталось" : DAYS > 1 ? `перебор, завтра по ${rub(r10(tomorrow))}` : pay ? "перебор, завтра зарплата" : "перебор, завтра новый срок" }[status];
 const cats = [...EXP, ...(S.cats || [])].map(name => {
 const f = k => inCat(name, k), limit = N(S.lim[name]), fact = f(MKC);
 return { name, limit, fact, prev: f(MKP), left: limit ? limit - fact : null, part: limit ? fact / limit : null, over: limit ? fact / limit - D / DIM : -9 };
@@ -216,15 +226,18 @@ return { name, limit, fact, prev: f(MKP), left: limit ? limit - fact : null, par
 const limits = sum(cats.map(c => c.limit)), worst = cats.reduce((a, b) => (b.over > a.over ? b : a));
 const rich = goals.reduce((a, g) => (g.have > (a?.have || 0) ? g : a), null), seenAt = Math.max(-1, ...E.filter(e => e.n <= T).map(e => e.n)), quiet = seenAt < 0 ? 0 : T - seenAt;
 const tip = wait !== null ? `Деньги ждали ${dayName(wait)}. Пришли? Запиши «зарплата 60000». Пока держим запас на три дня вперёд.`
-: ready && lack ? `До зарплаты не хватает ${rub(lack)}. ${hold ? "Отложи на цели меньше: сотри «В месяц». " : ""}${rich ? `Можно взять из «${rich.name}», там ${rub(rich.have)}.` : hold ? "" : "Перенеси платёж, который может подождать."}`.trim()
+: ready && lack ? `${upto[0].toUpperCase() + upto.slice(1)} не хватает ${rub(lack)}. ${hold ? "Отложи на цели меньше: сотри «В месяц». " : ""}${rich ? `Можно взять из «${rich.name}», там ${rub(rich.have)}.` : hold ? "" : "Перенеси платёж, который может подождать."}`.trim()
 : quiet >= 4 ? `Записей нет ${days(quiet)}. Посмотри остаток в банке и сравни с «На счетах».`
 : !limits ? "Поставь лимиты, и тут появится, где деньги уходят быстрее плана." : worst.over <= 0.1 ? "Все категории идут по плану. Так держать!"
 : `${worst.name}: ушло ${Math.round(100 * worst.part)}% лимита, а прошло ${Math.round(100 * D / DIM)}% месяца. ${worst.fact > worst.limit ? `Перебор ${rub(worst.fact - worst.limit)}.` : `Осталось ${rub(worst.limit - worst.fact)}.`}`;
 const month = (y, m, to = 0) => { const k = mk(y, m), inn = to ? t => pick(e => e.type === t && e.mk === k && e.n <= to) : t => by(t, k); return { y, m, to, income: inn("Доход"), spent: inn("Расход"), saved: inn("Отложено") - inn("Возврат"),
 cats: cats.map(c => [c.name, to ? pick(e => e.type === "Расход" && e.cat === c.name && e.mk === k && e.n <= to) : inCat(c.name, k)]).filter(c => c[1]).sort((a, b) => b[1] - a[1]) }; };
 const yearOf = y => MONTHS.map((_, i) => month(y, i + 1)), year = yearOf(Y), first = E.length ? Math.min(...[...tot.keys()].map(k => +/(\d{4})\d\d$/.exec(k)?.[1] || Y)) : Y;
+const all = shiftsOf(S, E), inM = all.filter(s => s.n >= date(Y, M, 1) && s.n <= T), onDay = n => all.filter(s => s.n === n), fix = marksOf(S), plan = n => (fix.has(n) ? fix.get(n).st === "plan" : worksOn(set, n)), paid = set.job === "day" && set.out !== "day" ? E.filter(e => wage(e) && e.n <= T) : [], rate = N(set.rate); let debt = 0;
+for (const x of [...all.filter(s => !s.now && s.n <= T).map(s => ({ n: s.n, v: s.sum })), ...paid.map(e => ({ n: e.n, v: -e.sum }))].sort((a, b) => a.n - b.n || b.v - a.v)) debt = Math.max(0, debt + x.v);
+const next = set.job === "day" ? Array.from({ length: Math.min(DAYS, 400) }, (_, i) => T + i).filter(n => plan(n) && !onDay(n).length) : [], ahead = next.length, shifts = { on: set.job === "day", now: set.out === "day", rate, all, onDay, plan, fix: n => fix.get(n), n: new Set(inM.map(s => s.n)).size, sum: sum(inM.map(s => s.sum)), debt, ahead, more: ahead * rate, per: set.out === "day" && ahead && rate ? per + ahead * rate / DAYS : 0 };
 const who = (set.names || []).filter(Boolean).map(n => [n, pick(e => e.type === "Расход" && e.who === n && e.mk === MKC)]);
-return { T, Y, M, D, DIM, ready, E, balance, PAY, DAYS, owed, hold, spent, free, per, left, tomorrow, status, note, wait, lack, quiet, cutUp, cutNote, norm: Math.max(0, norm0), show: Math.max(0, r10(left)),
+return { T, Y, M, D, DIM, ready, E, balance, PAY, DAYS, upto, bypay: pay, past, shifts, owed, hold, spent, free, per, left, tomorrow, status, note, wait, lack, quiet, cutUp, cutNote, norm: Math.max(0, norm0), show: Math.max(0, r10(left)),
 pays, goals, debts, cats, limits, tip, year, yearOf, first, asof, monthOf: month, month: year[M - 1], who, START, hour: set.inc && set.hrs ? set.inc / set.hrs : 0,
 daySpent: n => pick(e => e.type === "Расход" && e.n === n) };
 }
@@ -248,7 +261,7 @@ export function wish(R, price) {
 if (!R.ready || !(price > 0)) return { verdict: "", title: "Впиши цену", lines: [] };
 const over = R.spent > R.per, n = over ? Math.max(1, R.DAYS - 1) : R.DAYS, rest = (over ? R.tomorrow : R.per) * n, now = Math.max(0, rest / n), after = Math.max(0, (rest - price) / n), v = R.per > 0 && after >= 0.6 * R.per ? "green" : R.per > 0 && after >= 0.3 * R.per ? "amber" : "red";
 const g = R.goals.filter(x => x.per).reduce((a, b) => (!a || b.per > a.per ? b : a), null), lines = [];
-if (r10(now) < 10) lines.push("свободных денег до зарплаты нет"); else lines.push(`останется ${rub(r10(after))} в день вместо ${rub(r10(now))}`);
+if (r10(now) < 10) lines.push(`свободных денег ${R.upto || "до зарплаты"} нет`); else lines.push(`останется ${rub(r10(after))} в день вместо ${rub(r10(now))}`);
 if (R.hour) lines.push(`${Math.round(price / R.hour)} ч работы`);
 if (g) lines.push(`или «${g.name}» позже на ${days(Math.round(price / g.per * 30))}`);
 return { verdict: v, title: { green: "Можно", amber: "Впритык", red: "Подожди" }[v], after, lines };

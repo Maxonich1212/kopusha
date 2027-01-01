@@ -1,7 +1,7 @@
 const box = new Map(); export const kv = { get: async k => box.get(k), set: async (k, v) => void box.set(k, v), del: async k => void box.delete(k) };
 export const newer = (a, b) => (!a ? b : !b ? a : a.u !== b.u ? (a.u > b.u ? a : b) : JSON.stringify(a) >= JSON.stringify(b) ? a : b);
 export function merge(a, b) { const m = new Map(a); for (const [id, r] of b) m.set(id, newer(m.get(id), r)); return m; }
-const KINDS = new Set(["set", "rec", "pay", "goal", "lim", "cat", "word", "todo", "hab", "mark", "tab", "chek", "good", "debt",
+const KINDS = new Set(["set", "rec", "pay", "goal", "lim", "cat", "word", "todo", "hab", "mark", "tab", "chek", "good", "debt", "shift",
 "bset", "brec", "bpay", "binv", "bprj", "bcat", "bword", "btodo"]);
 export function clean(list) {
 const m = new Map(); if (!Array.isArray(list)) return m;
@@ -10,16 +10,16 @@ if (!r || typeof r !== "object" || typeof r.id !== "string" || r.id.length > 80 
 const o = { id: r.id, k: r.k, u: Math.min(r.u, Date.now() + 864e5) };
 for (const [k, v] of Object.entries(r)) if (!(k in o) && /^[a-z]{1,8}$/.test(k) && (v === null || typeof v === "number" && Number.isFinite(v) || typeof v === "boolean" || typeof v === "string" && v.length <= 500 || k === "names" && Array.isArray(v))) o[k] = k === "names" ? v.slice(0, 6).map(x => String(x).slice(0, 30)) : v;
 if (o.k === "chek") { if (Array.isArray(r.items)) o.items = r.items.slice(0, 300).filter(x => Array.isArray(x) && typeof x[0] === "string" && Number.isFinite(x[1]) && typeof x[2] === "string").map(x => [x[0].slice(0, 80), x[1], x[2].slice(0, 120)]); else if (!o.x) o.items = []; }
-if ((o.k === "rec" || o.k === "chek" || o.k === "brec") && !/^\d{4}-\d\d-\d\d$/.test(o.d || "") && !o.x) continue;
+if ((o.k === "rec" || o.k === "chek" || o.k === "brec" || o.k === "shift") && !/^\d{4}-\d\d-\d\d$/.test(o.d || "") && !o.x) continue;
 m.set(o.id, newer(m.get(o.id), o));
 }
 return m;
 }
 export function view(map) {
-const S = { set: { names: [] }, rec: [], pay: [], goals: [], lim: {}, cats: [], words: [], todo: [], hab: [], debts: [], marks: new Map(), cheks: new Map(), goods: new Map(), biz: { set: null, rec: [], pay: [], inv: [], prj: [], cats: [], words: [], todo: [] } };
+const S = { set: { names: [] }, rec: [], pay: [], goals: [], lim: {}, cats: [], words: [], todo: [], hab: [], debts: [], shifts: [], marks: new Map(), cheks: new Map(), goods: new Map(), biz: { set: null, rec: [], pay: [], inv: [], prj: [], cats: [], words: [], todo: [] } };
 const all = [...map.values()].filter(r => !r.x).sort((a, b) => (a.o ?? a.u) - (b.o ?? b.u));
 for (const r of all) {
-if (r.k === "set") S.set = { ...r, names: r.names || [] }; else if (r.k === "rec") S.rec.push(r); else if (r.k === "pay") S.pay.push(r); else if (r.k === "goal") S.goals.push(r); else if (r.k === "debt") S.debts.push(r);
+if (r.k === "set") S.set = { ...r, names: r.names || [] }; else if (r.k === "rec") S.rec.push(r); else if (r.k === "pay") S.pay.push(r); else if (r.k === "goal") S.goals.push(r); else if (r.k === "debt") S.debts.push(r); else if (r.k === "shift") S.shifts.push(r);
 else if (r.k === "lim") S.lim[r.name] = r.sum; else if (r.k === "cat") S.cats.push(r.name); else if (r.k === "word") S.words.push(r); else if (r.k === "todo") S.todo.push(r); else if (r.k === "hab") S.hab.push(r);
 else if (r.k === "chek") S.cheks.set(r.id, r); else if (r.k === "good") S.goods.set(r.w, r.cat);
 else if (r.k === "bset") S.biz.set = r; else if (S.biz[r.k.slice(1)] && r.k[0] === "b") S.biz[r.k.slice(1)].push(r); else if (r.k === "bcat") S.biz.cats.push(r); else if (r.k === "bword") S.biz.words.push(r);
