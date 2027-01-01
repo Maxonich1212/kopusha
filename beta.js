@@ -1,4 +1,4 @@
-window.KOPUSHA={"base":"/kopusha/","db":"https://ataoekfjmbxjjdyzzlno.supabase.co","key":"sb_publishable_Z4Cikmt46ymevnUrQv6W-g_eYbe2kNF","ver":"dce70e71d8","host":"maxonich1212.github.io","test":true};
+window.KOPUSHA={"base":"/kopusha/","db":"https://ataoekfjmbxjjdyzzlno.supabase.co","key":"sb_publishable_Z4Cikmt46ymevnUrQv6W-g_eYbe2kNF","ver":"61efd9cb8d","host":"maxonich1212.github.io","test":true};
 (function () {
 const C = window.KOPUSHA, B = C.base, real = window.fetch.bind(window), here = location.pathname.slice(B.length), app = here.startsWith("app/"), demo = here.startsWith("demo/app/"), UA = navigator.userAgent;
 const box = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { return null; } }, mine = () => { try { return JSON.parse(box("kopusha-beta")) || {}; } catch { return {}; } };
