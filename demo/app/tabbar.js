@@ -1,4 +1,4 @@
-const calm = matchMedia("(prefers-reduced-motion: reduce)"), PAD = 4, H = 54, R0 = 12;
+const calm = matchMedia("(prefers-reduced-motion: reduce)"), PAD = 4, H = 54, R0 = 23;
 const mk = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const icon = d => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); p.setAttribute("fill-rule", "evenodd"); s.append(p); return s; };
 export function tabBar(nav, items, go) {
@@ -11,7 +11,7 @@ const paint = () => {
 if (!p.slot) return; const k = Math.max(0, Math.min(1.18, p.lift)), v = Math.min(1, k), sp = calm.matches ? 0 : Math.min(1, Math.abs(p.vx) / 1150), w = (p.slot + 24 * k) * (1 + sp * .28 * v), h = Math.max(H - 8, (H - 8 + 26 * k) * (1 - sp * .14 * v)), bx = p.x - w / 2, by = (H - h) / 2, m = calm.matches ? 1 : 1 + .16 * v;
 lens.style.width = w.toFixed(2) + "px"; lens.style.height = h.toFixed(2) + "px"; lens.style.transform = `translate3d(${bx.toFixed(2)}px,${by.toFixed(2)}px,0)`; rest.style.opacity = Math.max(0, 1 - v * 1.9).toFixed(3); shell.style.opacity = Math.min(1, v * 1.25).toFixed(3);
 color.style.width = p.W + "px"; color.style.transform = `translate3d(${(w / 2 - p.x * m).toFixed(2)}px,${(h / 2 - H / 2 * m).toFixed(2)}px,0) scale(${m.toFixed(4)})`;
-const r = R0 + 8 * v, f = x => x.toFixed(2), R = f(r), L = f(bx + r), Q = f(bx + w - r), x1 = f(bx), x2 = f(bx + w), y1 = f(by), y2 = f(by + h), t = f(by + r), d = f(by + h - r), arc = "A " + R + " " + R + " 0 0 1 "; lens.style.borderRadius = R + "px";
+const r = Math.min(h / 2, R0 + 8 * v), f = x => x.toFixed(2), R = f(r), L = f(bx + r), Q = f(bx + w - r), x1 = f(bx), x2 = f(bx + w), y1 = f(by), y2 = f(by + h), t = f(by + r), d = f(by + h - r), arc = "A " + R + " " + R + " 0 0 1 "; lens.style.borderRadius = R + "px";
 base.style.clipPath = `path(evenodd, "M -120 -120 H ${p.W + 120} V ${H + 120} H -120 Z M ${L} ${y1} H ${Q} ${arc}${x2} ${t} V ${d} ${arc}${Q} ${y2} H ${L} ${arc}${x1} ${d} V ${t} ${arc}${L} ${y1} Z")`;
 };
 const step = t => {

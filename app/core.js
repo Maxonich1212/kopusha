@@ -142,6 +142,7 @@ p.label = !p.net ? "Рассчитались" : p.net < 0 && !p.took && p.was >=
 }
 return L;
 }
+export const isName = w => STEMS.has(stem(w));
 export const NOBODY = "Без имени";
 const SUBS = [["музыка", /музык|spotify|спотиф|deezer|(^| )звук( |$)/], ["кино", /(^| )(кино|иви|ivi|окко|okko|wink|винк|kion|кион|premier|премьер|netflix|нетфликс)(?!театр)|(^| )(старт|start)( |$)|кинопоиск|амедиатек|сериал/], ["фитнес", /фитнес|спортзал|тренаж|бассейн|(^| )(йога|зал)$|абонемент/], ["облако", /облак|icloud|айклауд|google one|dropbox/], ["книги", /литрес|букмейт|storytel|аудиокниг|(^| )(книги|строки)( |$)/], ["игры", /playstation|(^| )ps plus|xbox|game pass|nintendo/], ["VPN", /vpn|впн/], ["нейросеть", /chatgpt|чат ?gpt|нейросет|midjourney/]];
 export const subKind = p => { const n = norm(p.name); return SUBS.find(([, re]) => re.test(n))?.[0] || (p.sub || category(p.name) === "Подписки" ? "другое" : ""); };

@@ -1,4 +1,4 @@
-import { parts, digits, category, norm, DEBT, EXP } from "./core.js"; import { ruleOf } from "./goods.js";
+import { parts, digits, category, norm, kindOf, wordOf, isName, DEBT, EXP, INC } from "./core.js"; import { ruleOf } from "./goods.js";
 const W = (c, s) => s.trim().split(/\s+/).map(w => [w.replace(/_/g, " "), c]), [FOOD, CAFE, CAR, FLAT, HOME, HEALTH, BEAUTY, WEAR, KIDS, PETS, FUN, SUBS, GIFT, STUDY, TRIP] = EXP;
 const MORE = [
 ...W(CAFE, `болоньез карбонар цезар борщ солянк том_ям том-ям рамен удон вок_ фо_бо стейк шашлык плов_ плова_ хинкал хачапур люля кебаб салат суп_ супа_ супчик суп- уха_ уху_ лапша лапшу паста_ пасту_ пасты_ фри_ наггетс крылышк боул поке_ сэндвич сендвич круассан тирамису чизкейк десерт лимонад коктейл смузи раф_ американо эспрессо флэт_уайт матча_ матчу_ какао блин_ блины блинч омлет глазунь яичниц драник донер дёнер гирос буррито тако_ кесадиль фалафел бизнес-ланч бизнес_ланч ланч бранч комбо_ лазань ризотто котлет пюре_ окрошк пончик вафл эклер маффин капкейк панкейк чебурек самса_ самсу_ самсы_ беляш пирожок пирожк пирожн хот-дог хот_дог оливье винегрет закуск глинтвейн мохито апероль просекко чаевы гарнир комплексн столовк буфет кулинари твистер воппер биг_мак чикен дошик_в_кафе шаурм`),
@@ -21,6 +21,17 @@ const h = bare(text); if (h.trim().length < 2) return ""; const mine = past?.get
 return MORE.find(([w]) => h.includes(w))?.[1] || EAR.find(([w]) => k.includes(w))?.[1] || ruleOf(h.trim()) || "";
 }
 export function habits(list) { const m = new Map(); for (const r of list) if (r.cat && !r.chek && !r.x) { const k = bare(r.text || "").trim(); if (k.length > 2) m.set(k, r.cat); } return m; }
+const CAME = /^ (?:(?:мне|нам|я|мы|(?:на )?(?:карт[уа]|счет)) )*(?:(?:пришл[аои]|пришел|упал[аои]?|капнул[аои]?|поступил[аои]?) (?=$|деньг|денеж|перевод|оплат|выплат|сумм|от |мне |нам |на карт|на счет)|(?:поступлени[ея]|зачислен\S*|зачислил[аи]|начислен\S*|начислил[аи]|приход|доходы?|продажа|выручка|прибыль|перевод от|деньги от) |получил[аи]? (?=$|деньг|денеж|перевод|оплат|выплат|от |за |на карт|на счет|компенсац|страхов|грант|наследств|гонорар))/;
+const MAYBE = /^ (?:гонорар|компенсаци|выплат[аы] |грант |субсиди|наследств|матпомощ|материальн\S* помощ|получк[ау] |заработок |заработк[аи] |страхов\S* выплат)/, NOTCAME = / (?:штраф|пен[яию] |налог|комисси|долг)/;
+const GAVE = /^(?:перевел|скинул|прислал|закинул|кинул|отправил|дал|подкинул|занес|подогнал|подарил)[аи]?$/, GIVER = /^(?:родители|друзья|ребята|коллеги|клиент(?:ка|ы)?|покупатель|заказчи(?:к|ца)|начальни(?:к|ца)|шеф|босс|директор|хозя(?:ин|йка)|бывш(?:ий|ая)|свекор|тесть|теща|внук|внучка|племянни(?:к|ца)|крестн(?:ый|ая)|арендатор|квартирант|жил(?:ец|ьцы))$/, OURS = /^(?:мо[йяи]|наш[аи]?|мне|нам)$/;
+const flow = h => {
+const w = h.replace(/ (?:на (?:карт\S*|счет|жизнь|расходы)|денег|деньги|деньгами|немного|еще|сразу)(?= )/g, "").trim().split(" "), i = w.findIndex(x => GAVE.test(x)), from = x => GIVER.test(x) || isName(x) && !/[еуюиы]$/.test(x); if (w[0] === "от" && w.length === 2 && isName(w[1])) return 1; if (i < 0) return 0;
+const rest = w.filter((x, j) => j !== i); if (rest.some(x => x === "мне" || x === "нам") || rest.some(from) && rest.every(x => from(x) || OURS.test(x))) return 1; return i && /[еую]$/.test(w[i - 1]) && !OURS.test(w[i - 1]) ? -1 : 0;
+};
+const inflow = (text, c) => {
+const h = bare(text); if (c === INC[2]) return flow(h) < 0 ? /подарил/.test(h) ? GIFT : "Разное" : ""; if (kindOf(c) !== "Расход" || NOTCAME.test(h)) return "";
+return CAME.test(h) && (c === "Разное" || !/^ (?:пришл|пришел)/.test(h) || !/ за /.test(h)) || c === "Разное" && (MAYBE.test(h) || flow(h) > 0) ? INC[2] : "";
+};
 const EARN = /(^|\s)(?:отработа|заработа|за\s+смену|за\s+(?:день|сутки)\s+работы|смен[ауы](?=\s|$))/i;
 const EAT = /(^|\s)(?:(?:по|с|вы)?(?:кушал|обедал|ужинал|завтракал|пил)|поел|съел|ел|перекусил)[аи]?(?=\s)|(^|\s)в\s+(?:кафе|ресторан|бар|кофейн|столов|пиццери|пекарн|макдон|бургер)/i, OTHER = /(^|\s)(?:купил|заказал|заплатил|оплатил|потратил|заехал|заш[её]л|зашл|сходил|взял|скинул|перев[её]л|отдал|магазин)[аи]?(?=\s)/i;
 const EMPTY = /^(?:(?:я|мы|ну|так|вот|короче|значит|потом|затем|ещё|еще|а|и|также|тоже|там|это|за|на)\s+)+(?=[^\d\s])/i, DID = /^(?:купил|покупал|потратил|заплатил|оплатил|покушал|кушал|скушал|съел|поел|выпил|заказал|приобр[её]л|ушло|взял(?=[аи]?\s+(?!в\s|у\s)))[аои]?\s+(?:(?:за|на|себе|домой|ещё|еще|там|из|было)\s+)*/i;
@@ -38,10 +49,11 @@ if (a.length > 1 && b.length < a.length * .6 && low(a[0]) !== low(b[0])) kept = 
 };
 }
 export function understand(text, { today, day = today, own = [], past, free = false, work = false }) {
-const s = free ? digits(text).replace(EMPTY, "") : text, know = t => category(t, own) !== "Разное" || !!guess(t, past); let eat = false, last = "";
+const s = free ? digits(text).replace(EMPTY, "") : text, know = t => category(t, own) !== "Разное" || !!inflow(t, "Разное") || !!guess(t, past); let eat = false, last = "";
 return parts(s, today, day, own, { free, know }).map(x => {
 const ate = [...x.text.matchAll(new RegExp(EAT, "gi"))].at(-1)?.index ?? -1, did = [...x.text.matchAll(new RegExp(OTHER, "gi"))].at(-1)?.index ?? -1; if (ate >= 0 || did >= 0) eat = ate >= did; let t = (free ? tidy(x.text, own) : x.text).slice(0, 400); if (free && last && /^[\d\s.,]+$/.test(t)) t = `${last} ${t}`; const c = category(t, own); last = bare(t).trim();
-let cat = c === "Разное" ? guess(t, past) || (EARN.test(t) ? "Подработка" : "") : work && /(^|\s)чаев/i.test(t) ? "Подработка" : "";
-if (eat && (c === FOOD || c === "Разное" && (!cat || cat === FOOD))) cat = CAFE; return { ...x, text: t, ...(cat && cat !== c && { cat }) };
+const got = past?.has(bare(t).trim()) || wordOf(t, own) ? "" : inflow(t, c);
+let cat = got ? got : c === "Разное" ? guess(t, past) || (EARN.test(t) ? "Подработка" : "") : work && /(^|\s)чаев/i.test(t) ? "Подработка" : "";
+if (!got && eat && (c === FOOD || c === "Разное" && (!cat || cat === FOOD))) cat = CAFE; return { ...x, text: t, ...(cat && cat !== c && { cat }) };
 });
 }
