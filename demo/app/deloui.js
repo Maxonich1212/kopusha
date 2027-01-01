@@ -13,7 +13,7 @@ h("section", { class: "card" }, mute("Деньги дела и семейные 
 }
 function add(text, d) {
 fly(text.trim(), document.querySelector("#quick")); ui.fresh = 1; pet.hop(); const was = new Set(S().inv.filter(v => R.inv.find(q => q.id === v.id)?.done).map(v => v.id)), day = d || ui.d || today(), rs = (d ? [{ text: text.trim(), d }] : C.parts(text, today(), day, [])).map(p => put({ k: "brec", d: p.d, text: p.text })), es = rs.map(r => B.readEntry(r, S())), e = es[0], shut = R.inv.find(v => v.done && !was.has(v.id));
-rich(...es.filter(e => B.plus(e.type)).map(e => e.sum)); toast(shut ? `Счёт «${shut.who}» оплачен` : rs.length > 1 ? `Записал сразу ${rs.length}` : !e.sum ? "Записал, но не нашёл сумму" : `${e.cat}: ${B.plus(e.type) ? "+" : "−"}${rub(e.sum)}${e.p ? `, «${e.p}»` : ""}`, "Отменить", () => { for (const r of rs) D.drop(r.id); });
+rich(...es.filter(e => B.plus(e.type)).map(e => e.sum)); toast(shut ? `Счёт «${shut.who}» оплачен` : rs.length > 1 ? `Записано сразу ${rs.length}` : !e.sum ? "Записано, но без суммы" : `${e.cat}: ${B.plus(e.type) ? "+" : "−"}${rub(e.sum)}${e.p ? `, «${e.p}»` : ""}`, "Отменить", () => { for (const r of rs) D.drop(r.id); });
 }
 function quick() {
 const guess = h("p", { class: "guess", "aria-live": "polite" }), inp = h("input", { type: "text", id: "quick", class: "big", placeholder: "иванов +25 000", "aria-label": "Что и сколько", autocomplete: "off", enterkeyhint: "done", maxlength: "120", oninput: () => look() }), when = ui.d || today();

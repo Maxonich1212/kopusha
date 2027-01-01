@@ -23,7 +23,7 @@ try { const out = await build(); if (!box.isConnected) return; box.replaceWith(o
 }
 async function put(out) {
 let to; try { to = await showSaveFilePicker({ suggestedName: NAME, types: TYPES }); } catch { return; }
-try { const w = await to.createWritable(); await w.write(out.bytes); await w.close(); await kv.set("file", to); await kv.set("fileAt", (await to.getFile()).lastModified); open("Таблица готова", h("p", {}, `Открой «${to.name}» в Excel.`), mute("Записал что-то там или здесь? Нажми «Обменяться записями», и всё сойдётся."), btn("Понятно", close, "main")); } catch (e) { fail(e); }
+try { const w = await to.createWritable(); await w.write(out.bytes); await w.close(); await kv.set("file", to); await kv.set("fileAt", (await to.getFile()).lastModified); open("Таблица готова", h("p", {}, `Открой «${to.name}» в Excel.`), mute("Есть новые записи там или здесь? Нажми «Обменяться записями», и всё сойдётся."), btn("Понятно", close, "main")); } catch (e) { fail(e); }
 }
 async function pick() { if (!(await allowed())) return; if (near) { let f; try { [f] = await showOpenFilePicker({ types: TYPES }); } catch { return; } return swap(f); } const f = await take(".xlsx," + XL); if (f) pull(f); }
 async function wallets(E, X, back) { const both = E.clash(X, D.map); if (!both) return "app"; const s = await choose("Сколько денег было на старте?", "В таблице и здесь разные суммы. Если это разные кошельки, их можно сложить.", [["app", `Как здесь: ${rub(both.app)}`], ["file", `Как в таблице: ${rub(both.file)}`], ["sum", `Сложить: ${rub(both.app + both.file)}`]]); if (s) wait(back); return s; }

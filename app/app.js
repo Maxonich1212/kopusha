@@ -1,7 +1,7 @@
 import * as C from "./core.js";
 import { Data, kv, clean } from "./store.js";
-import { Sync, newKey, tidyKey } from "./sync.js"; import { tabBar, sideMenu } from "./tabbar.js"; import { line as icon, tile } from "./icons.js"; import { month, stretch, span, presets, dm } from "./calendar.js";
-import money_ from "./money.js"; import days_ from "./days.js"; import cash_ from "./cash.js"; import share_ from "./share.js"; import * as ekran from "/kopusha/ekran.js"; import { kopusha, think, chip, face, confetti } from "/kopusha/live.js";
+import { Sync, newKey, tidyKey } from "./sync.js"; import { tabBar, sideMenu } from "./tabbar.js"; import { understand, habits } from "./phrase.js"; import { line as icon, tile } from "./icons.js"; import { month, stretch, span, presets, dm } from "./calendar.js";
+import money_ from "./money.js"; import days_ from "./days.js"; import cash_ from "./cash.js"; import share_ from "./share.js"; import * as ekran from "/kopusha/ekran.js"; import { kopusha, think, chip, face, confetti, hold } from "/kopusha/live.js";
 const $ = s => document.querySelector(s), D = new Data(), rub = C.rub, N = C.num;
 function h(tag, p = {}, ...kids) {
 const e = document.createElement(tag);
@@ -62,13 +62,13 @@ const myname = () => form("Твоё имя", [["name", "Этим именем п
 async function call_me(name) { try { const r = await api("/api/imya", { app: true, name }); await ask_me(); if (/more$/.test(ui.tab) && !sheet.open) draw(); toast(`Теперь тебя зовут ${r.name}`); } catch (e) { toast(e.message); } }
 const nudge = () => { if (me?.name !== "" || ui.asked || !R?.ready || sheet.open || document.activeElement?.matches("input, textarea")) return; ui.asked = 1; setTimeout(() => ui.shut ? 0 : sheet.open ? (ui.asked = 0) : myname(), 500); };
 const ctx = () => ({ owner, names, people, h, open, close, form, toast, file, kv, D, sync, ui, draw: () => draw(), take, today, think, chip, mug, lock, rub, sheet, newKey, tidyKey, me: () => me, ask_me, api, keyTick, nice, add: (t, o) => add(t, o), rows: es => es.map(x => preview(x)), ready: () => R.ready, check: () => M.check() });
-let guard_; const guard = async () => (guard_ ??= (await import("./lock.js")).default(kv, h, ui, kopusha));
+let guard_; const guard = async () => (guard_ ??= (await import("./lock.js")).default(kv, h, ui, kopusha, hold));
 const lazy = async (k, f) => { try { if (k === "table") table_ ??= (await import("./table.js")).default(ctx()); else if (k === "chek") chek_ ??= (await import("./chek.js")).default(ctx()); else if (k === "ways") ways_ ??= (await import("./ways.js")).default(ctx()); else if (k === "bell") bell_ ??= (await import("./bell.js")).default(ctx()); else pair_ ??= (await import("./pair.js")).default(ctx()); return await f({ table: table_, chek: chek_, ways: ways_, bell: bell_ }[k] || pair_); } catch (e) { console.warn(k, e); self.oops?.(e); toast("Не открылось, попробуй ещё раз"); } };
 const drop = (r, name) => { const o = D.drop(r.id); close(); toast(`${name} удалено`, "Вернуть", () => D.back(o)); };
 const firm = async () => (biz_ ??= (await import("./deloui.js")).default({ h, open, close, form, toast, D, ui, rub, today, nice, tile, chip, bar, card, link: all_, head, two, choice, roll, bob, cap, icon, empty, draw: () => draw(), go, swap, wide, calm, fly, confetti, pet, tasks, taskRow, drop, money, pickDay, after: f => after.push(f), sun, rich, rest: () => Rest() }));
 const side = async v => { try { if (v === "delo") await firm(); } catch (e) { console.warn(e); return toast("Не открылось, попробуй ещё раз"); } if (ui.side === v) return; kv.set("side", v); go(v === "delo" ? "bday" : "day"); };
 const swap = (cls = "") => choice([["home", "Для себя"], ["delo", "Для дела"]], ui.side, v => side(v), { key: "side", label: "Какие деньги показать", cls: `low ${cls}` });
-const sheet = $("#sheet"), shut = () => h("button", { class: "shut", type: "button", "aria-label": "Закрыть", onclick: () => close() }, "×"); const close = () => sheet.open && sheet.close(); sheet.addEventListener("click", e => { if (e.target === sheet) close(); });
+const sheet = hold($("#sheet")), shut = () => h("button", { class: "shut", type: "button", "aria-label": "Закрыть", onclick: () => close() }, "×"); const close = () => sheet.open && sheet.close(); sheet.addEventListener("click", e => { if (e.target === sheet) close(); });
 const strip = c => { $("meta[name=theme-color]").content = c; }; sheet.addEventListener("close", () => strip("#E9EAF8"));
 function open(title, ...body) { sheet.replaceChildren(shut(), h("h2", { tabindex: "-1", autofocus: true }, title), ...body.flat(9).filter(Boolean)); sheet.scrollTop = 0; if (!sheet.open) sheet.showModal(); strip("#9793B2"); }
 const RICH = 5e8, rich = (...v) => { if (!v.some(x => x > RICH)) return; const show = () => sheet.open ? sheet.addEventListener("close", () => setTimeout(show, 300), { once: true }) : wow(); setTimeout(show, 700); };
@@ -97,11 +97,12 @@ open(title, h("form", { method: "dialog", novalidate: true, onsubmit: e => { e.p
 const dayOk = x => x === null || (Number.isInteger(x) && x >= 1 && x <= 31);
 const people = () => (me?.people || []).map(x => x.name).filter(Boolean), names = () => [...new Set([...people(), ...(D.S.set.names || []).filter(Boolean)])];
 const owner = () => me ? me.name || "" : ui.who || "", by = e => names().length > 1 ? e.who : "";
+const hear = (text, day) => understand(text, { today: today(), day, own: D.S.words, past: habits(D.S.rec) });
 function add(text, opt = {}) {
 fly(text.trim(), $("#quick")); ui.fresh = 1; pet.hop();
-const day = opt.d || ui.d || today(), list = opt.d ? [{ text: text.trim(), d: day }] : C.parts(text, today(), day, D.S.words), rs = list.map(x => D.put({ k: "rec", d: x.d, text: x.text, who: owner() || undefined, due: x.due, cat: X.plain(C.readEntry(x, D.S.words)) })), es = rs.map(x => C.readEntry(x, D.S.words)), bad = es.filter(e => !e.sum).length, e = es[0], ask = rs.length === 1 && X.after(rs[0].id);
+const day = opt.d || ui.d || today(), list = opt.list || (opt.d ? [{ text: text.trim(), d: day }] : hear(text, day)), rs = list.map(x => D.put({ k: "rec", d: x.d, text: x.text, who: owner() || undefined, due: x.due, cat: X.plain(C.readEntry(x, D.S.words)) || x.cat })), es = rs.map(x => C.readEntry(x, D.S.words)), bad = es.filter(e => !e.sum).length, e = es[0], ask = rs.length === 1 && X.after(rs[0].id);
 if (ask === true) return; if (ask) return toast(...ask);
-rich(...es.filter(x => x.type === "Доход").map(x => x.sum)); toast(rs.length > 1 ? `Записал сразу ${rs.length}` : bad ? C.foreign(e.text) ? "Записал, но сумма нужна в рублях" : "Записал, но не нашёл сумму" : `${e.cat}: ${rub(e.sum)}${e.d === today() ? "" : ", " + nice(e.d).toLowerCase()}`, "Отменить", () => { for (const x of rs) D.drop(x.id); });
+rich(...es.filter(x => x.type === "Доход").map(x => x.sum)); toast(rs.length > 1 ? `Записано сразу ${rs.length}` : bad ? C.foreign(e.text) ? "Записано, но сумма нужна в рублях" : "Записано, но без суммы" : `${e.cat}: ${rub(e.sum)}${e.d === today() ? "" : ", " + nice(e.d).toLowerCase()}`, "Отменить", () => { for (const x of rs) D.drop(x.id); });
 }
 const debtor = e => { if (!C.DEBT.includes(e.cat)) return ""; const w = C.person(e.text); return w ? `${e.cat}: ${C.called(w)},` : e.cat; };
 function often() {
@@ -111,8 +112,8 @@ return [...m.values()].filter(x => x.n > 1).sort((a, b) => b.n - a.n).slice(0, 5
 const WAYS = [["скан", "Чек", "Навести камеру на чек", () => lazy("chek", x => x.scan())], ["голос", "Голос", "Сказать вслух", () => lazy("ways", x => x.voice())], ["банк", "Из банка", "Загрузить выписку или вставить СМС", () => lazy("ways", x => x.bank())]];
 function quick() {
 const usual = often(), tip = usual.length ? "Частые траты одним касанием" : "Можно сразу несколько: кофе 250, такси 480";
-const guess = h("p", { class: "guess", "aria-live": "polite" }), inp = h("input", { type: "text", id: "quick", class: "big", placeholder: "кофе 250", "aria-label": "Что и сколько", autocomplete: "off", enterkeyhint: "done", maxlength: "120", oninput: () => look() });
-const look = () => { const t = inp.value; if (!t.trim()) return (guess.textContent = tip); const day = ui.d || today(), es = C.parts(t, today(), day, D.S.words).map(x => C.readEntry(x, D.S.words)); guess.textContent = es.map(e => e.sum ? `${["Доход", "Отложено"].includes(e.type) && es.length < 2 ? e.type + ". " : ""}${debtor(e) || e.cat} ${rub(e.sum)}${e.type === "Перевод" ? ", остаток не изменится" : ""}${e.due ? ", вернуть " + C.dayName(N(e.due)) : ""}${e.d === day ? "" : ", " + nice(e.d).toLowerCase()}` : C.foreign(e.text) ? "впиши сумму в рублях" : "допиши сумму").join(" · ").replace(/^[дв]/, s => s.toUpperCase()); };
+const guess = h("p", { class: "guess", "aria-live": "polite" }), inp = h("input", { type: "text", id: "quick", class: "big", placeholder: "кофе 250", "aria-label": "Что и сколько", autocomplete: "off", enterkeyhint: "done", maxlength: "400", oninput: () => look() });
+const look = () => { const t = inp.value; if (!t.trim()) return (guess.textContent = tip); const day = ui.d || today(), es = hear(t, day).map(x => C.readEntry(x, D.S.words)); guess.textContent = es.map(e => e.sum ? `${["Доход", "Отложено"].includes(e.type) && es.length < 2 ? e.type + ". " : ""}${debtor(e) || e.cat} ${rub(e.sum)}${e.type === "Перевод" ? ", остаток не изменится" : ""}${e.due ? ", вернуть " + C.dayName(N(e.due)) : ""}${e.d === day ? "" : ", " + nice(e.d).toLowerCase()}` : C.foreign(e.text) ? "впиши сумму в рублях" : "допиши сумму").join(" · ").replace(/^[дв]/, s => s.toUpperCase()); };
 look(); const row = h("div", { class: "freq" }, usual.map(t => h("button", { type: "button", class: "chip", onclick: () => add(t, { d: ui.d || today() }) }, t)));
 if (usual.length) new ResizeObserver(() => { const cs = [...row.children]; row.classList.add("size"); for (const c of cs) c.hidden = false; let free = row.clientWidth + 8; const w = cs.map(c => Math.ceil(c.getBoundingClientRect().width) + 8); cs.forEach((c, i) => { if (w[i] <= free) free -= w[i]; else c.hidden = true; }); row.classList.remove("size"); }).observe(row);
 return h("form", { class: "card add", onsubmit: e => { e.preventDefault(); if (!inp.value.trim()) return inp.focus(); add(inp.value); } },

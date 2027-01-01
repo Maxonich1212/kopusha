@@ -9,8 +9,8 @@ const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent), BIO = appl
 export const canBio = async () => { try { return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; } };
 const bioNew = async () => { const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: "Копуша" }, user: { id: rnd(16), name: "Копуша", displayName: "Копуша" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60e3, attestation: "none" } }); return b64(c.rawId); };
 const bioAsk = async id => { const c = await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: raw(id), transports: ["internal"] }], userVerification: "required", timeout: 60e3 } }); return !!(new Uint8Array(c.response.authenticatorData)[32] & 4); };
-export default function lock(kv, h, ui, kopusha) {
-const box = h("dialog", { id: "lock", "aria-label": "Вход по коду" }); document.body.append(box); let need = false, left = 0, busy = false, done = null;
+export default function lock(kv, h, ui, kopusha, hold = d => d) {
+const box = h("dialog", { id: "lock", "aria-label": "Вход по коду" }); document.body.append(hold(box)); let need = false, left = 0, busy = false, done = null;
 box.addEventListener("cancel", e => e.preventDefault()); box.addEventListener("close", () => { if (need) box.showModal(); }); const show = () => { if (!box.open) box.showModal(); }, hide = () => { need = false; box.open && box.close(); box.replaceChildren(); };
 const pet = kopusha(null, {}), art = () => pet.el;
 function pad(title, sub, ok, { bio, foot } = {}) {

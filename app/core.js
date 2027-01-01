@@ -71,11 +71,32 @@ for (const t of w) { const k = t.toLowerCase().replace(/ё/g, "е"); if (run.len
 end(); return out.join("").replace(/\s+/g, " ").trim();
 }
 const NUM = "\\d{1,3}(?:[ \\u00a0]\\d{3})+(?!\\d)|\\d+", ADD = new RegExp(`(?:${NUM})(?:\\s*\\+\\s*(?:${NUM}))+(?=\\s*(?:₽|руб\\S*|р)?\\s*(?:$|[,;\\n]))`, "g"), num1 = s => +s.replace(/\D/g, "");
-export function commas(text, own = []) {
-const m = [...text.matchAll(/(\d[\d \u00a0]*(?:[.,]\d+)?(?:\s*(?:тыс\S*|к|руб\S*|р|₽)(?![а-яёa-z]))?(?:\s+(?:вчера|позавчера|сегодня)(?=\s))?)(\s*\+\s*|\s+)(?=[а-яёa-z])/gi)]; let out = "", from = 0;
-const sum1 = t => amount(t.replace(/\+/g, " ").split(/(?<=\d[\d \u00a0]*)\s+(?=[а-яёa-z]{3})/i)[0]) || amount(t);
-for (const x of m) { const at = x.index + x[1].length, a = text.slice(from, at), plus = x[2].includes("+"), b0 = text.slice(at).replace(/^\s*\+?\s*/, ""), b = b0.replace(/^(и|а также|ещ[её]|плюс)\s+/i, ""), both = plus || b !== b0, next = /^\S+/.exec(b)?.[0].toLowerCase(); if (!next || /^(кг|г|гр|л|мл|шт|штук\S*|руб\S*|р|тыс\S*|к|вчера|позавчера|сегодня|в|во|на|за|и|от|до|с|по)$/.test(next) || amount(a) < 20 || sum1(b) < 20 || !both && (category(a, own) === "Разное" || category(b.trim().split(/\d/)[0], own) === "Разное")) continue; out += a + ","; from = text.length - b.length; }
-return out + text.slice(from);
+const CASH = /(?<![\p{L}\d.,:])(\d{1,3}(?:[ \u00a0]\d{3})+(?!\d)|\d+(?:[.,]\d{1,2})?)(?![\d:])(?:\s*(тыс(?:яч\p{L}*)?|тыщ\p{L}*|к|k|млн|миллион\p{L}*)(?!\p{L}))?(?:\.?\s*(₽|руб(?:л\p{L}*)?|р)(?!\p{L})\.?)?/giu;
+const UNIT = /^(кг|г|гр|грамм\S*|килограмм\S*|кило|л|мл|литр\S*|шт|штук\S*|лет|года?|году|годов|дн[яей]+|день|недел\S*|месяц\S*|час(а|ов)?|мин|минут\S*|раза?|человек\S*|км|м|см|мм|метр\S*|%|процент\S*|размера?|этаж\S*|числа|градус\S*|ватт?|гб|тб|gb|tb|коп\S*|таблет\S*|листов|январ\S*|феврал\S*|марта|апрел\S*|мая|июн\S*|июл\S*|август\S*|сентябр\S*|октябр\S*|ноябр\S*|декабр\S*)[.,]?$/i, NOSUM = /^(дома?|№|номер\S*|размер\S*|рейс\S*|поезд|маршрут\S*|кабинет\S*|палат\S*|аи|корпус|квартал|до|с|к)$/i;
+function sums(s) {
+const out = []; for (const m of s.matchAll(CASH)) {
+const cur = !!(m[2] || m[3]), at = m.index, end = at + m[0].length, v = +m[1].replace(/[ \u00a0]/g, "").replace(",", ".") * (/^(тыс|тыщ|к|k)/i.test(m[2] || "") ? 1e3 : m[2] ? 1e6 : 1), next = /^\s*(\S+)/.exec(s.slice(end))?.[1] || "", prev = /(\S+)\s*$/.exec(s.slice(0, at))?.[1] || "";
+if (!cur && (v < 20 || UNIT.test(next) || v < 1000 && NOSUM.test(prev) || /^бензин/i.test(prev) && /^(92|95|98|100)$/.test(m[1]) || /^(телевизор|телек|монитор)/i.test(prev) && v < 120)) continue; if (out.length && !/[\p{L}+]/u.test(s.slice(out.at(-1).end, at))) out.pop(); out.push({ at, end, v, cur });
+} return out;
+}
+const AND = "(?:и|а|а также|также|тоже|ещё|еще|потом|затем|плюс|ну|далее|после)", JOIN = new RegExp(`^\\s*(?:(?:\\+|${AND}(?=\\s))\\s*)+`, "i"), ENDJOIN = new RegExp(`\\s*(?:(?:\\+|(?<=\\s)${AND})\\s*)*$`, "i"), INJOIN = new RegExp(`\\s${AND}\\s+(?=\\S)`, "i"), PREP = /^(в|во|на|за|для|до|от|из|с|со|у|по|к|ко|про|через|под)$/i, DAYS = /^\s*(?:вчера|позавчера|сегодня|во?\s+(?:понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье))(?=\s|$)/i, FILL = /(^|\s)(я|мы|ну|так|вот|потратил[аи]?|заплатил[аи]?|купил[аи]?|отдал[аи]?|ушло|сегодня|вчера|позавчера)(?=\s|$)/gi;
+const VERB = /^(отложил|отдал|вернул|дал|занял|скинул|перев[её]л)[аи]?$/i;
+const item = t => t.replace(FILL, " ").split(/\s+/).some(w => !PREP.test(w) && /\p{L}{2}/u.test(w));
+export function commas(text, own = [], { free = false, know = t => category(t, own) !== "Разное" } = {}) {
+text = text.replace(/(\d)\s*(?:руб[а-яё]*|р|₽)\.?\s+(\d{1,2})\s*коп[а-яё]*\.?/gi, (m, a, b) => `${a},${b.padStart(2, 0)}`); if (free) text = text.replace(/(\d\s*(?:руб|р|тыс))\./gi, "$1").replace(/(\d|₽|[а-яёa-z]{2})[.!?]+\s+(?=[а-яёa-z])/gi, "$1, ");
+return text.split(/(,(?!\d)|;|\n)/).map((s, n) => {
+if (n % 2) return s; const M = sums(s); if (M.length < 2) return s; const gaps = M.slice(1).map((m, i) => s.slice(M[i].end, m.at)), first = !item(s.slice(0, M[0].at)) && item(s.slice(M.at(-1).end)) && gaps.every(item); let out = "", from = 0;
+for (let i = 1; i < M.length; i++) {
+const L = M[i - 1], B = gaps[i - 1], left = s.slice(from, L.end); let a, b, sure = L.cur || first;
+if (first) { a = ENDJOIN.exec(B).index; b = B.length; } else {
+a = b = DAYS.exec(B)?.[0].length || (VERB.test(left.slice(0, L.at - from).trim()) && /^\s*\S+\s+\p{L}/u.test(B) && !JOIN.test(B) ? /^\s*\S+/.exec(B)[0].length : 0); let rest = B.slice(a); const j = JOIN.exec(rest);
+if (j) { b += j[0].length; sure = true; } else { const w = rest.trim().split(/\s+/); if (!/\p{L}/u.test(rest)) continue; if (PREP.test(w[0])) { const q = INJOIN.exec(rest); if (q) { a += q.index; b = a + q[0].length; sure = true; } else if (!free && !sure) continue; else if (w.length > 2) { a = b = a + /^\s*\S+\s+\S+/.exec(rest)[0].length; } else if (!/^(за|на)$/i.test(w[0])) continue; } }
+}
+const right = s.slice(L.end + b, M[i].end); if (!sure) { const x = know(left), y = know(right); if (!(x && y) && !(L.v >= 100 && (x || y || M.length > 2 || free) && (x || free || M[i].v < L.v * 20)) && !(free && M.length > 2)) continue; }
+out += s.slice(from, L.end + a) + ", "; from = L.end + b; while (s[from] === " ") from++;
+}
+return out + s.slice(from);
+}).join("");
 }
 export function due(text, T) {
 const m = /\s+до\s+(\d{1,2})(?:\.(\d{1,2})(?:\.(\d{4}|\d{2}))?|\s+([а-яё]{3,}))?(?:\s+числа)?(?=$|[\s,.])/i.exec(text); if (!m) return [text, null]; const [Y, M, D] = ymd(T), d = +m[1], w = m[4]?.toLowerCase(), i = w && w !== "числа" ? MONTHS_OF.findIndex(x => x.slice(0, 3) === w.slice(0, 3)) + 1 : +m[2] || 0;
@@ -86,10 +107,10 @@ export function priced(text, own = []) {
 const h = norm(text), o = wordOf(text, own.filter(o => o.price > 0)); if (!o) return text; const m = /^(\d{1,2})\s+\S/.exec(h);
 return !/\d/.test(h) ? `${text} ${o.price}` : m && !/\d/.test(h.slice(m[1].length)) && +m[1] > 0 ? `${text} по ${o.price}` : text;
 }
-export function parts(text, today, day = today, own = []) {
+export function parts(text, today, day = today, own = [], how = {}) {
 if (/ по \d/.test(text)) text = text.replace(/^\s*([а-яё]+)(?=\s)/i, (m, w) => { const n = WORDS.get(w.toLowerCase()); return n > 1 && n % 1 === 0 ? n : m; });
 text = text.replace(ADD, m => m.split("+").reduce((s, x) => s + num1(x), 0)); if (!amount(text) && !/\d/.test(text)) text = digits(text);
-text = text.split(/(,(?!\d)|;|\n)/).map((x, i) => (i % 2 ? x : commas(x, own))).join("");
+text = commas(text, own, how);
 const T = num(today), when = t => { const m = WHEN.exec(t); if (!m) return [t.trim(), ""]; const w = m[2].toLowerCase(), i = WEEK.findIndex(a => a.some(x => w.endsWith(x))); return [(t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim(), iso(w === "вчера" ? T - 1 : w === "позавчера" ? T - 2 : i < 0 ? T : T - (T + 4 - i + 7) % 7)]; };
 const [rest, all] = /^\s*(позавчера|вчера|сегодня|во?\s)/i.test(text) ? when(text) : [text, ""], out = []; let buf = "";
 for (const x of rest.split(/,(?!\d)|;|\n/).map(x => (/\d/.test(x) ? x : priced(x, own)))) { buf = buf ? `${buf}, ${x.trim()}` : x.trim(); if (amount(when(buf)[0]) || foreign(buf)) { out.push(buf); buf = ""; } }

@@ -1,6 +1,6 @@
-import { $, call, keep, rub, el } from "/kopusha/shared.js"; import { signin } from "/kopusha/account.js";
+import { $, call, keep, rub, el } from "/kopusha/shared.js"; import { signin } from "/kopusha/account.js"; import { hold } from "/kopusha/live.js";
 const p = new URLSearchParams(location.search), s = p.get("s"), mem = { get: k => { try { return sessionStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch {  } } }; if (s) mem.set("s", s.slice(0, 16));
-const box = $("#buy"), msg = $("#buymsg"), plus = $("#plus"), agree = $("#agree"), go = $("#buygo"), form = $("#buyform"), door = $("#buyin"), both = document.querySelector('[data-buy="home"]')?.dataset; let one = {}, fix = null;
+const box = hold($("#buy")), msg = $("#buymsg"), plus = $("#plus"), agree = $("#agree"), go = $("#buygo"), form = $("#buyform"), door = $("#buyin"), both = document.querySelector('[data-buy="home"]')?.dataset; let one = {}, fix = null;
 const row = $("#mailrow"), post = $("#buymail"); let guest = !keep("in");
 const show = () => { const d = fix || (plus.checked && both ? both : one); $("#buyname").textContent = d.name; $("#buyprice").textContent = rub(d.price); $("#buywas").hidden = !d.was; $("#buywas").textContent = d.was ? rub(d.was) : ""; $("#plusrow").hidden = !one.more || !!fix; if (row) row.hidden = !guest || !d.file; return d; };
 const say = (t, good) => { msg.textContent = t; msg.classList.toggle("bad", !good); };

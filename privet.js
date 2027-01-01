@@ -1,4 +1,4 @@
-import { el } from "/kopusha/shared.js"; import { face, confetti, still } from "/kopusha/live.js";
+import { el } from "/kopusha/shared.js"; import { face, confetti, still, hold } from "/kopusha/live.js";
 const SLIDES = [
 { pic: () => el("img", { src: "/kopusha/img/privet.webp", width: 960, height: 1200, alt: "Копуша радуется, лапы в стороны" }), t: "Добро пожаловать в Копушу", p: ["Это сервис для ведения бюджета: траты, платежи, цели и долги в одном месте."] },
 { cls: "phone", pic: () => el("img", { src: "/kopusha/img/app-day.webp", width: 780, height: 1688, alt: "Экран приложения: сколько можно потратить сегодня" }), t: "Как вести бюджет", steps: [["Записывай траты", "Напиши, что и сколько: «хлеб 60». Нажми «Записать»."], ["Внеси платежи и цели", "Квартира, интернет, отпуск. Деньги на них Копуша отложит заранее."], ["Смотри, сколько осталось", "Сверху видно, сколько можно потратить сегодня, чтобы хватило до зарплаты."]] },
@@ -10,5 +10,5 @@ const items = SLIDES.map((s, i) => { const x = el("section", { class: "pv-s " + 
 const go = i => track.scrollTo({ left: items[i].offsetLeft - track.offsetLeft, behavior: still.matches ? "auto" : "smooth" }), end = () => { if (over) return; over = true; d.close(); d.remove(); done?.(); };
 const see = () => { const i = Math.max(0, Math.min(items.length - 1, Math.round(track.scrollLeft / track.clientWidth))); if (i === at) return; at = i; [...dots.children].forEach((x, k) => x.classList.toggle("on", k === i)); const fin = i === items.length - 1; next.textContent = fin ? last : "Дальше"; skip.hidden = fin; items.forEach((x, k) => { x.inert = k !== i; }); const v = track.querySelector("video"); if (fin) { if (!still.matches) v.play().catch(() => {}); confetti(next, 26); } else v.pause(); };
 track.addEventListener("scroll", see, { passive: true }); next.addEventListener("click", () => (at === items.length - 1 ? end() : go(at + 1))); skip.addEventListener("click", end); d.addEventListener("cancel", e => { e.preventDefault(); end(); }); d.addEventListener("keydown", e => { if (e.key === "ArrowRight" && at < items.length - 1) go(at + 1); if (e.key === "ArrowLeft" && at > 0) go(at - 1); });
-document.body.append(d); d.showModal(); track.scrollLeft = 0; see(); next.focus({ focusVisible: false }); return d;
+document.body.append(hold(d)); d.showModal(); track.scrollLeft = 0; see(); next.focus({ focusVisible: false }); return d;
 }

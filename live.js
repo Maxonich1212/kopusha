@@ -30,6 +30,16 @@ export const FACES = { draft: ring(1, ' stroke-dasharray="4 3.85"') + shut + arc
 export const face = kind => `<svg class="face" viewBox="0 0 24 24" aria-hidden="true">${FACES[kind] || FACES.todo}</svg>`;
 export function chip(kind, text) { const e = mk("span", "chipf " + kind, face(kind)); e.append(text); return e; }
 const CONF = ["#5A4FDB", "#2A9857", "#E8552F", "#F7D32E", "#E6A2BE", "#C62B72"];
+export function hold(d) {
+if (d.held) return d; d.held = true; let x = 0, y = 0, way = 0;
+const room = (t, dx, dy) => { const up = Math.abs(dy) >= Math.abs(dx); for (let n = t.nodeType === 1 ? t : t.parentElement; n; n = n === d ? null : n.parentElement) { const s = getComputedStyle(n); if (up ? /auto|scroll/.test(s.overflowY) && (dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) : /auto|scroll/.test(s.overflowX) && (dx > 0 ? n.scrollLeft > 0 : n.scrollLeft + n.clientWidth < n.scrollWidth - 1)) return true; } return false; };
+const out = e => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; }, v = globalThis.visualViewport;
+d.addEventListener("touchstart", e => { way = 0; x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+d.addEventListener("touchmove", e => {
+if (e.touches.length > 1 || v && (v.scale > 1.05 || v.height < document.documentElement.clientHeight - 90)) return; const p = e.touches[0], dx = p.clientX - x, dy = p.clientY - y; if (!way) { if (!dx && !dy) return; way = !out(p) && (e.target.matches?.("input, textarea") && Math.abs(dx) > Math.abs(dy) || room(e.target, dx, dy)) ? 1 : -1; } if (way < 0 && e.cancelable) e.preventDefault();
+}, { passive: false });
+d.addEventListener("wheel", e => { if (!e.ctrlKey && (out(e) || !room(e.target, -e.deltaX, -e.deltaY))) e.preventDefault(); }, { passive: false }); return d;
+}
 export function confetti(at, n = 18) { if (still.matches || !at) return; const b = at.getBoundingClientRect(); for (let i = 0; i < n; i++) { const e = mk("i"), a = -Math.PI * (.12 + .76 * Math.random()), d = 40 + Math.random() * 70; Object.assign(e.style, { position: "fixed", zIndex: 99, pointerEvents: "none", left: b.left + b.width / 2 + "px", top: b.top + b.height / 2 + "px", width: i % 3 ? "5px" : "10px", height: "5px", borderRadius: "3px", background: CONF[i % 6] }); (at.closest("dialog") || document.body).append(e); e.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) rotate(${Math.random() * 400}deg)`, opacity: 1, offset: .5 }, { transform: `translate(${Math.cos(a) * d * 1.25}px,${Math.sin(a) * d + 90}px) rotate(${Math.random() * 700}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 500, easing: "cubic-bezier(.15,.7,.4,1)" }).onfinish = () => e.remove(); } }
 const LAT = { А: "A", В: "B", Е: "E", К: "K", М: "M", Н: "H", Р: "P", О: "O", С: "C", Т: "T", У: "Y", Х: "X" };
 export const tidyCode = s => String(s || "").toUpperCase().replace(/[А-ЯЁ]/g, c => LAT[c] || "").replace(/[^0-9A-Z]/g, "").slice(0, 8);
