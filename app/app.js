@@ -61,7 +61,7 @@ if (JSON.stringify(was) !== JSON.stringify(now)) { await kv.set("people", now); 
 const myname = () => form("Твоё имя", [["name", "Этим именем подписаны твои траты", "big", owner(), "Маша"]], o => { if (!o.name) return "Впиши имя"; if (o.name !== owner()) call_me(o.name); });
 async function call_me(name) { try { const r = await api("/api/imya", { app: true, name }); await ask_me(); if (/more$/.test(ui.tab) && !sheet.open) draw(); toast(`Теперь тебя зовут ${r.name}`); } catch (e) { toast(e.message); } }
 const nudge = () => { if (me?.name !== "" || ui.asked || !R?.ready || sheet.open || document.activeElement?.matches("input, textarea")) return; ui.asked = 1; setTimeout(() => ui.shut ? 0 : sheet.open ? (ui.asked = 0) : myname(), 500); };
-const ctx = () => ({ owner, names, people, h, open, close, form, toast, file, kv, D, sync, ui, draw: () => draw(), take, today, think, chip, mug, lock, rub, sheet, newKey, tidyKey, me: () => me, ask_me, api, keyTick, nice, add: (t, o) => add(t, o), rows: es => es.map(x => preview(x)), ready: () => R.ready });
+const ctx = () => ({ owner, names, people, h, open, close, form, toast, file, kv, D, sync, ui, draw: () => draw(), take, today, think, chip, mug, lock, rub, sheet, newKey, tidyKey, me: () => me, ask_me, api, keyTick, nice, add: (t, o) => add(t, o), rows: es => es.map(x => preview(x)), ready: () => R.ready, check: () => M.check() });
 let guard_; const guard = async () => (guard_ ??= (await import("./lock.js")).default(kv, h, ui, kopusha));
 const lazy = async (k, f) => { try { if (k === "table") table_ ??= (await import("./table.js")).default(ctx()); else if (k === "chek") chek_ ??= (await import("./chek.js")).default(ctx()); else if (k === "ways") ways_ ??= (await import("./ways.js")).default(ctx()); else if (k === "bell") bell_ ??= (await import("./bell.js")).default(ctx()); else pair_ ??= (await import("./pair.js")).default(ctx()); return await f({ table: table_, chek: chek_, ways: ways_, bell: bell_ }[k] || pair_); } catch (e) { console.warn(k, e); self.oops?.(e); toast("Не открылось, попробуй ещё раз"); } };
 const drop = (r, name) => { const o = D.drop(r.id); close(); toast(`${name} удалено`, "Вернуть", () => D.back(o)); };
@@ -108,7 +108,7 @@ function often() {
 const m = new Map(), from = N(today()) - 60; for (const e of R.E) if (e.n >= from && e.type === "Расход" && !e.must && !e.chek) { const k = e.h; const x = m.get(k) || { n: 0, t: e.text }; x.n++; m.set(k, x); }
 return [...m.values()].filter(x => x.n > 1).sort((a, b) => b.n - a.n).slice(0, 5).map(x => x.t);
 }
-const WAYS = [["скан", "Чек", "Навести камеру на чек", () => lazy("chek", x => x.scan())], ["голос", "Голос", "Сказать вслух", () => lazy("ways", x => x.voice())], ["банк", "Из банка", "Вставить СМС из банка", () => lazy("ways", x => x.bank())]];
+const WAYS = [["скан", "Чек", "Навести камеру на чек", () => lazy("chek", x => x.scan())], ["голос", "Голос", "Сказать вслух", () => lazy("ways", x => x.voice())], ["банк", "Из банка", "Загрузить выписку или вставить СМС", () => lazy("ways", x => x.bank())]];
 function quick() {
 const usual = often(), tip = usual.length ? "Частые траты одним касанием" : "Можно сразу несколько: кофе 250, такси 480";
 const guess = h("p", { class: "guess", "aria-live": "polite" }), inp = h("input", { type: "text", id: "quick", class: "big", placeholder: "кофе 250", "aria-label": "Что и сколько", autocomplete: "off", enterkeyhint: "done", maxlength: "120", oninput: () => look() });
@@ -298,7 +298,8 @@ const q = new URLSearchParams(location.search), tidy = () => history.replaceStat
 if (q.has("chek")) { tidy(); if (R.ready) lazy("chek", x => q.get("chek") ? x.got(q.get("chek")) : x.scan()); } else if (q.has("bank")) { tidy(); if (R.ready) lazy("ways", x => x.bank()); }
 if (q.has("foto") || q.has("tekst") || q.has("spisok")) { tidy(); const r = await got(); if (r && R.ready) { if (q.has("tekst")) { const t = await r.text(); lazy("ways", x => x.bank(t)); } else { const b = await r.blob(); lazy("chek", x => q.has("foto") ? x.see(b) : x.load(b)); } } return; }
 setTimeout(() => { lazy("chek", x => x.again()); lazy("ways", () => {}); }, 2500);
-if (new URLSearchParams(location.search).has("fayl")) { history.replaceState(null, "", "/kopusha/app/" + location.hash); const c = await caches.open("fayl"), r = await c.match("/kopusha/fayl"); if (r) { await c.delete("/kopusha/fayl"); const b = await r.blob(); return lazy("table", x => x.pull(new File([b], "Копуша.xlsx", { lastModified: +r.headers.get("x-time") || Date.now() }))); } }
+if (q.has("vypiska")) { tidy(); const r = await got(); if (r && R.ready) { const b = await r.blob(); lazy("ways", x => x.file(b)); } return; }
+if (new URLSearchParams(location.search).has("fayl")) { history.replaceState(null, "", "/kopusha/app/" + location.hash); const c = await caches.open("fayl"), r = await c.match("/kopusha/fayl"); if (r) { await c.delete("/kopusha/fayl"); const b = await r.blob(), E = await import("./excel.js"), alien = await E.read(new Uint8Array(await b.arrayBuffer()), today()).then(() => false, e => e?.constructor?.name === "NotOurs"); if (alien && R.ready) return lazy("ways", x => x.file(b)); return lazy("table", x => x.pull(new File([b], "Копуша.xlsx", { lastModified: +r.headers.get("x-time") || Date.now() }))); } }
 if (await kv.get("file")) lazy("table", x => x.quiet());
 }
 function backKey() {
